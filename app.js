@@ -61,9 +61,9 @@ const CATALOGUE = {
     {
       theme: "theme-navy", kicker: "Brochure Cum Price List · 2026",
       title: "AIDO<br><span>architectural hardware.</span>",
-      text: "The complete MAAEPL catalogue — door hardware, glass fittings, automatics, digital locks and more.",
+      text: "The complete Maayu Enterprises Pvt Ltd catalogue — door hardware, glass fittings, automatics, digital locks and more.",
       tiles: ["Door Hardware", "Glass Fittings", "Automatics", "Digital Locks"],
-      foot: "MAAEPL · Authorised AIDO Distributor"
+      foot: "Maayu Enterprises Pvt Ltd · Authorised AIDO Distributor"
     },
     { image: "assets/aido/p_glass-door-package-with-lock-xl-c-4581.webp", title: "Glass Door Package With Lock | XL-C 4581", text: "Door Hardware · Glass Door Package" },
     { image: "assets/aido/p_xl-c-1000.webp", title: "Surface Mounted Door Closer | XL-C 1000", text: "Door Hardware · Door Control Systems" },
@@ -76,7 +76,7 @@ const CATALOGUE = {
       title: "Ready to<br><span>build with us?</span>",
       text: "info@maaepl.com · +91 98106 97917 · A-55, Okhla Industrial Area, Phase-1, New Delhi-110020",
       tiles: ["Genuine AIDO", "Project Guidance", "Pan India Supply"],
-      foot: "© Maayu Enterprises Private Limited"
+      foot: "© Maayu Enterprises Pvt Ltd"
     }
   ]
 };
@@ -198,7 +198,7 @@ function catPageMarkup(page, i) {
   }
   return '<article class="cat-page ' + page.theme + '">' +
     '<div class="cp-inner">' +
-      '<div class="cp-top"><span class="cp-brand">MAAEPL</span><span class="cp-tag">AIDO · 2026</span></div>' +
+      '<div class="cp-top"><span class="cp-brand">Maayu Enterprises Pvt Ltd</span><span class="cp-tag">AIDO · 2026</span></div>' +
       '<div class="cp-body"><span class="cp-kicker">' + page.kicker + '</span><h3>' + page.title + '</h3><p>' + page.text + '</p>' +
       '<div class="cp-tiles">' + page.tiles.map(t => '<span class="cp-tile">' + t + '</span>').join("") + '</div></div>' +
       '<div class="cp-foot"><span>' + page.foot + '</span><span>maaepl.com</span></div>' +
