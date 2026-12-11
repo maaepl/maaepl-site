@@ -52,6 +52,7 @@
     <nav class="nav-links" id="navLinks">
       <a href="#top">Home</a>
       <a href="#categories">Products</a>
+      <a href="#installations">Projects</a>
       <a href="#catalogue">Catalogue</a>
       <a href="#apps">Apps</a>
       <a href="#about">About</a>
@@ -149,6 +150,16 @@
   </div>
 </section>
 
+<section class="section installations" id="installations">
+  <div class="container">
+    <div class="section-head section-head-split">
+      <div><span class="kicker">Recent installations</span><h2>Work done on site.</h2></div>
+      <p>Glass railings, automatic doors, façades and spider systems — a few projects completed by our team. Tap any image for a closer look.</p>
+    </div>
+    <div class="install-grid" id="installGrid"></div>
+  </div>
+</section>
+
 <section class="section apps" id="apps">
   <div class="container">
     <div class="apps-head">
@@ -222,6 +233,12 @@
     <nav><a href="#top">Home</a><a href="#categories">Products</a><a href="#catalogue">Catalogue</a><a href="#apps">Downloads</a><a href="#contact">Contact</a></nav>
   </div>
 </footer>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button>
+  <img id="lbImg" src="" alt="">
+  <div class="lb-cap" id="lbCap"></div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="products.js"></script>

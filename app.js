@@ -245,6 +245,45 @@ function setupSearch() {
   });
 }
 
+const INSTALLATIONS = [
+  { image: "assets/installations/glass-railing.webp", title: "Glass railing", tag: "Frameless balustrade" },
+  { image: "assets/installations/structural-glass.webp", title: "Structural glass canopy", tag: "Retail space" },
+  { image: "assets/installations/staircase-railing.webp", title: "Staircase railing", tag: "Glass & steel" },
+  { image: "assets/installations/glass-facade.webp", title: "Glass façade & canopy", tag: "Store India" },
+  { image: "assets/installations/round-spigot.webp", title: "Round spigot railing", tag: "Interior glass" },
+  { image: "assets/installations/automatic-door-site.webp", title: "Automatic sliding door", tag: "Site installation" },
+  { image: "assets/installations/sliding-door-work.webp", title: "Sliding glass partition", tag: "Work in progress" },
+  { image: "assets/installations/sliding-door-done.webp", title: "Sliding glass system", tag: "Completed" },
+  { image: "assets/installations/spider-canopy.webp", title: "Spider fitting canopy", tag: "Main entrance" },
+  { image: "assets/installations/automatic-sliding.webp", title: "Automatic sliding door", tag: "Final fit" }
+];
+
+function setupInstallations() {
+  const grid = document.getElementById("installGrid");
+  grid.innerHTML = INSTALLATIONS.map((p, i) =>
+    '<button class="install-card" data-i="' + i + '" aria-label="' + p.title + '">' +
+    '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy">' +
+    '<span class="ic-over"><strong>' + p.title + '</strong><span>' + p.tag + '</span></span></button>'
+  ).join("");
+
+  const lightbox = document.getElementById("lightbox");
+  const lbImg = document.getElementById("lbImg");
+  const lbCap = document.getElementById("lbCap");
+  const close = () => { lightbox.hidden = true; lbImg.src = ""; };
+  grid.addEventListener("click", e => {
+    const card = e.target.closest(".install-card");
+    if (!card) return;
+    const p = INSTALLATIONS[Number(card.dataset.i)];
+    lbImg.src = p.image;
+    lbImg.alt = p.title;
+    lbCap.textContent = p.title + " — " + p.tag;
+    lightbox.hidden = false;
+  });
+  document.getElementById("lbClose").addEventListener("click", close);
+  lightbox.addEventListener("click", e => { if (e.target === lightbox) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !lightbox.hidden) close(); });
+}
+
 function appCard(app) {
   const tag = app.platform + (app.version ? ' <span class="tag version">' + app.version + "</span>" : "");
   const buildsButton = app.builds ? '<button class="secondary-btn" data-builds="true">All builds</button>' : "";
@@ -409,3 +448,4 @@ renderBuilds();
 setupCatalogue();
 setupEvents();
 setupSearch();
+setupInstallations();
