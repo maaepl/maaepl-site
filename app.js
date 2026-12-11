@@ -63,7 +63,7 @@ const CATALOGUE = {
       title: "AIDO<br><span>architectural hardware.</span>",
       text: "The complete Maayu Enterprises Pvt Ltd catalogue — door hardware, glass fittings, automatics, digital locks and more.",
       tiles: ["Door Hardware", "Glass Fittings", "Automatics", "Digital Locks"],
-      foot: "Maayu Enterprises Pvt Ltd · Authorised AIDO Distributor"
+      foot: "Maayu Enterprises Pvt Ltd · Authorised Dormakaba Distributor"
     },
     { image: "assets/aido/p_glass-door-package-with-lock-xl-c-4581.webp", title: "Glass Door Package With Lock | XL-C 4581", text: "Door Hardware · Glass Door Package" },
     { image: "assets/aido/p_xl-c-1000.webp", title: "Surface Mounted Door Closer | XL-C 1000", text: "Door Hardware · Door Control Systems" },
