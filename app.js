@@ -178,7 +178,7 @@ const SEARCH_INDEX = (() => {
     seenCodes.add(p.c);
     idx.push({
       kind: "Product", title: p.n, sub: "Code: XL-C " + p.c + " · " + p.t.replace(/-/g, " "),
-      target: "#categories", icon: p.i
+      target: "#categories", icon: p.i, product: p
     });
   });
   FEATURED.forEach(p => {
@@ -226,6 +226,7 @@ function runSearch(value) {
     const hit = hits[Number(btn.dataset.i)];
     box.hidden = true;
     document.getElementById("siteSearch").value = "";
+    if (hit.product) { openProduct(hit.product); return; }
     if (typeof hit.page === "number" && hit.page >= 0) catGoTo(hit.page);
     document.querySelector(hit.target).scrollIntoView({ behavior: "smooth" });
   }));
@@ -248,6 +249,30 @@ function setupSearch() {
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") { document.getElementById("searchResults").hidden = true; input.blur(); }
   });
+}
+
+function openProduct(p) {
+  const modal = document.getElementById("pmodal");
+  if (!modal) return;
+  document.getElementById("pmImg").src = p.i;
+  document.getElementById("pmImg").alt = p.n;
+  document.getElementById("pmKind").textContent = p.t.replace(/-/g, " ");
+  document.getElementById("pmTitle").textContent = p.n;
+  document.getElementById("pmMeta").textContent = "Model: XL-C " + p.c;
+  document.getElementById("pmDesc").textContent = p.d || "";
+  document.getElementById("pmPrice").textContent = p.p || "";
+  const enq = document.getElementById("pmEnq");
+  enq.href = "mailto:info@maaepl.com?subject=" + encodeURIComponent("Enquiry: " + p.n + " (XL-C " + p.c + ")");
+  modal.hidden = false;
+}
+
+function setupProductModal() {
+  const modal = document.getElementById("pmodal");
+  if (!modal) return;
+  const close = () => { modal.hidden = true; document.getElementById("pmImg").src = ""; };
+  document.getElementById("pmClose").addEventListener("click", close);
+  modal.addEventListener("click", e => { if (e.target === modal) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !modal.hidden) close(); });
 }
 
 const INSTALLATIONS = [
@@ -464,3 +489,4 @@ setupCatalogue();
 setupEvents();
 setupSearch();
 setupInstallations();
+setupProductModal();
