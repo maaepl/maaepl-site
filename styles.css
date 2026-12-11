@@ -59,7 +59,7 @@ img { max-width: 100%; display: block; }
 .search-results[hidden] { display: none; }
 .sr-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 10px; cursor: pointer; font: inherit; color: inherit; }
 .sr-item:hover, .sr-item:focus { background: #f2f6fb; outline: none; }
-.sr-thumb, .sr-ico { width: 42px; height: 42px; border-radius: 8px; flex: 0 0 auto; }
+.sr-thumb, .sr-ico { width: 52px; height: 52px; border-radius: 8px; flex: 0 0 auto; }
 .sr-thumb { object-fit: contain; background: #f4f8fd; padding: 3px; }
 .sr-ico { display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); font-size: 13px; font-weight: 800; }
 .sr-txt { flex: 1; min-width: 0; }

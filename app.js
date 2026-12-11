@@ -169,10 +169,22 @@ const SEARCH_INDEX = (() => {
     kind: "Category", title: c.name, sub: c.desc + " · " + c.subs.join(", "),
     target: "#categories", icon: c.image
   }));
-  FEATURED.forEach(p => idx.push({
-    kind: "Product", title: p.name + " · " + p.code, sub: p.tag,
-    target: "#catalogue", icon: p.image, page: CATALOGUE.pages.findIndex(x => x.image === p.image)
-  }));
+  const seenCodes = new Set();
+  PRODUCTS.forEach(p => {
+    seenCodes.add(p.c);
+    idx.push({
+      kind: "Product", title: p.n, sub: "Code: XL-C " + p.c + " · " + p.t.replace(/-/g, " "),
+      target: "#categories", icon: p.i
+    });
+  });
+  FEATURED.forEach(p => {
+    const code = (p.code.match(/\d+/) || [""])[0];
+    if (seenCodes.has(code)) return;
+    idx.push({
+      kind: "Product", title: p.name + " · " + p.code, sub: p.tag,
+      target: "#catalogue", icon: p.image, page: CATALOGUE.pages.findIndex(x => x.image === p.image)
+    });
+  });
   CATALOGUE.pages.forEach((p, i) => {
     if (!p.title) return;
     idx.push({
