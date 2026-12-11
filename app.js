@@ -163,6 +163,76 @@ function renderFeatured() {
   ).join("");
 }
 
+const SEARCH_INDEX = (() => {
+  const idx = [];
+  CATEGORIES.forEach(c => idx.push({
+    kind: "Category", title: c.name, sub: c.desc + " · " + c.subs.join(", "),
+    target: "#categories", icon: c.image
+  }));
+  FEATURED.forEach(p => idx.push({
+    kind: "Product", title: p.name + " · " + p.code, sub: p.tag,
+    target: "#catalogue", icon: p.image, page: CATALOGUE.pages.findIndex(x => x.image === p.image)
+  }));
+  CATALOGUE.pages.forEach((p, i) => {
+    if (!p.title) return;
+    idx.push({
+      kind: "Catalogue", title: p.title.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+      sub: (p.text || "").replace(/\s+/g, " ").trim(), target: "#catalogue", page: i
+    });
+  });
+  APPS.forEach(a => idx.push({
+    kind: "App", title: a.name, sub: a.description + " · " + a.features.join(", "),
+    target: "#apps"
+  }));
+  return idx;
+})();
+
+function runSearch(value) {
+  const box = document.getElementById("searchResults");
+  const q = value.trim().toLowerCase();
+  if (!q) { box.hidden = true; box.innerHTML = ""; return; }
+  const hits = SEARCH_INDEX
+    .filter(x => (x.title + " " + x.sub).toLowerCase().includes(q))
+    .slice(0, 10);
+  box.hidden = false;
+  if (!hits.length) {
+    box.innerHTML = '<div class="sr-empty">Koi product nahi mila. Dobara try karein.</div>';
+    return;
+  }
+  box.innerHTML = hits.map((x, i) =>
+    '<button class="sr-item" data-i="' + i + '">' +
+    (x.icon ? '<img class="sr-thumb" src="' + x.icon + '" alt="">'
+            : '<span class="sr-ico">' + x.title.slice(0, 2).toUpperCase() + '</span>') +
+    '<span class="sr-txt"><strong>' + x.title + '</strong><span>' + x.sub + '</span></span>' +
+    '<span class="sr-kind">' + x.kind + '</span></button>'
+  ).join("");
+  box.querySelectorAll(".sr-item").forEach(btn => btn.addEventListener("click", () => {
+    const hit = hits[Number(btn.dataset.i)];
+    box.hidden = true;
+    document.getElementById("siteSearch").value = "";
+    if (typeof hit.page === "number" && hit.page >= 0) catGoTo(hit.page);
+    document.querySelector(hit.target).scrollIntoView({ behavior: "smooth" });
+  }));
+}
+
+function setupSearch() {
+  const input = document.getElementById("siteSearch");
+  const clear = document.getElementById("searchClear");
+  input.addEventListener("input", e => runSearch(e.target.value));
+  input.addEventListener("focus", () => { if (input.value.trim()) runSearch(input.value); });
+  clear.addEventListener("click", () => {
+    input.value = "";
+    runSearch("");
+    input.focus();
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".search-wrap")) document.getElementById("searchResults").hidden = true;
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { document.getElementById("searchResults").hidden = true; input.blur(); }
+  });
+}
+
 function appCard(app) {
   const tag = app.platform + (app.version ? ' <span class="tag version">' + app.version + "</span>" : "");
   const buildsButton = app.builds ? '<button class="secondary-btn" data-builds="true">All builds</button>' : "";
@@ -326,3 +396,4 @@ renderApps("all");
 renderBuilds();
 setupCatalogue();
 setupEvents();
+setupSearch();
