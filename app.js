@@ -149,7 +149,9 @@ function openDownload(url, name) {
 }
 
 function renderCategories() {
-  document.getElementById("categoryGrid").innerHTML = CATEGORIES.map(c =>
+  const el = document.getElementById("categoryGrid");
+  if (!el) return;
+  el.innerHTML = CATEGORIES.map(c =>
     '<article class="category-card"><div class="cc-img"><img src="' + c.image + '" alt="' + c.name + '" loading="lazy"></div>' +
     '<div class="cc-body"><h3>' + c.name + '</h3><p>' + c.desc + '</p>' +
     '<div class="cc-subs">' + c.subs.map(s => '<span>' + s + '</span>').join("") + '</div></div></article>'
@@ -157,7 +159,9 @@ function renderCategories() {
 }
 
 function renderFeatured() {
-  document.getElementById("featuredGrid").innerHTML = FEATURED.map(p =>
+  const el = document.getElementById("featuredGrid");
+  if (!el) return;
+  el.innerHTML = FEATURED.map(p =>
     '<article class="product-card"><div class="p-img"><img src="' + p.image + '" alt="' + p.name + '" loading="lazy"></div>' +
     '<span class="p-tag">' + p.tag + '</span><h3>' + p.name + '</h3><span class="p-code">' + p.code + '</span></article>'
   ).join("");
@@ -229,6 +233,7 @@ function runSearch(value) {
 
 function setupSearch() {
   const input = document.getElementById("siteSearch");
+  if (!input) return;
   const clear = document.getElementById("searchClear");
   input.addEventListener("input", e => runSearch(e.target.value));
   input.addEventListener("focus", () => { if (input.value.trim()) runSearch(input.value); });
@@ -260,6 +265,7 @@ const INSTALLATIONS = [
 
 function setupInstallations() {
   const grid = document.getElementById("installGrid");
+  if (!grid) return;
   grid.innerHTML = INSTALLATIONS.map((p, i) =>
     '<button class="install-card" data-i="' + i + '" aria-label="' + p.title + '">' +
     '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy">' +
@@ -297,13 +303,17 @@ function appCard(app) {
 }
 
 function renderApps(filter) {
+  const el = document.getElementById("appGrid");
+  if (!el) return;
   const list = filter === "all" ? APPS : APPS.filter(a => a.category === filter);
-  document.getElementById("appGrid").innerHTML = list.map(appCard).join("");
+  el.innerHTML = list.map(appCard).join("");
 }
 
 function renderBuilds() {
+  const el = document.getElementById("buildsList");
+  if (!el) return;
   const ai = APPS.find(a => a.id === "mayox-ai");
-  document.getElementById("buildsList").innerHTML = ai.builds.map(b =>
+  el.innerHTML = ai.builds.map(b =>
     '<div class="build-row"><span class="br-name">' + b.name + '</span><button data-url="' + b.url + '" data-name="' + b.name + '">Download</button></div>'
   ).join("");
 }
@@ -351,6 +361,7 @@ function catPlay() {
 }
 
 function setupCatalogue() {
+  if (!document.getElementById("fbTrack")) return;
   const pages = CATALOGUE.pages;
   document.getElementById("fbTrack").innerHTML = pages.map(catPageMarkup).join("");
   document.getElementById("fbDots").innerHTML = pages.map((p, i) =>
@@ -360,7 +371,8 @@ function setupCatalogue() {
     '<button class="fb-thumb" data-cat-go="' + i + '" aria-label="Page ' + (i + 1) + '">' +
     (p.image ? '<img src="' + p.image + '" alt="">' : String(i + 1).padStart(2, "0")) + '</button>'
   ).join("");
-  document.querySelector(".cat-download").dataset.url = CATALOGUE.downloadUrl;
+  const dl = document.querySelector(".cat-download");
+  if (dl) dl.dataset.url = CATALOGUE.downloadUrl;
   catGoTo(0);
 
   document.getElementById("fbPrev").addEventListener("click", () => catGoTo(catIndex - 1));
@@ -400,7 +412,8 @@ function setupCatalogue() {
 }
 
 function setupEvents() {
-  document.getElementById("filters").addEventListener("click", event => {
+  const filters = document.getElementById("filters");
+  if (filters) filters.addEventListener("click", event => {
     const btn = event.target.closest(".filter-btn");
     if (!btn) return;
     document.querySelectorAll(".filter-btn").forEach(b => {
@@ -423,12 +436,14 @@ function setupEvents() {
     }
   });
 
-  document.getElementById("buildsClose").addEventListener("click", () => {
+  const buildsClose = document.getElementById("buildsClose");
+  if (buildsClose) buildsClose.addEventListener("click", () => {
     document.getElementById("buildsPanel").hidden = true;
   });
 
   const hamburger = document.getElementById("hamburger");
   const navLinks = document.getElementById("navLinks");
+  if (!hamburger || !navLinks) return;
   hamburger.addEventListener("click", () => {
     const open = navLinks.classList.toggle("open");
     hamburger.classList.toggle("open", open);
