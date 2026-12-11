@@ -318,6 +318,8 @@ img { max-width: 100%; display: block; }
 .pm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
 .pm-price { font-size: 20px; font-weight: 800; color: var(--navy); }
 .pm-price:empty::before { content: "Price on request"; font-size: 14px; color: var(--muted); }
+.pm-foot .btn-ghost { border: 1px solid var(--line); color: var(--navy); background: #fff; }
+.pm-foot .btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
 @media (max-width: 700px) { .pm-card { grid-template-columns: 1fr; } .pm-img { min-height: 220px; padding: 18px; } .pm-body { padding: 24px 20px; } }
 
 .installations { background: var(--white); }

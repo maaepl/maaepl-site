@@ -261,8 +261,9 @@ function openProduct(p) {
   document.getElementById("pmMeta").textContent = "Model: XL-C " + p.c;
   document.getElementById("pmDesc").textContent = p.d || "";
   document.getElementById("pmPrice").textContent = p.p || "";
-  const enq = document.getElementById("pmEnq");
-  enq.href = "mailto:info@maaepl.com?subject=" + encodeURIComponent("Enquiry: " + p.n + " (XL-C " + p.c + ")");
+  const msg = "Hi, I want to enquire about " + p.n + " (XL-C " + p.c + ").";
+  const wa = document.getElementById("pmWhatsapp");
+  if (wa) wa.href = "https://wa.me/919810697917?text=" + encodeURIComponent(msg);
   modal.hidden = false;
 }
 
