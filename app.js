@@ -289,31 +289,44 @@ const INSTALLATIONS = [
   { image: "assets/installations/automatic-sliding.webp", title: "Automatic sliding door", tag: "Final fit" }
 ];
 
+function openLightbox(src, title, caption) {
+  const lightbox = document.getElementById("lightbox");
+  const lbImg = document.getElementById("lbImg");
+  const lbCap = document.getElementById("lbCap");
+  if (!lightbox || !lbImg || !lbCap || !src) return;
+  lbImg.src = src;
+  lbImg.alt = title || "";
+  lbCap.textContent = caption || title || "";
+  lightbox.hidden = false;
+}
+
 function setupInstallations() {
   const grid = document.getElementById("installGrid");
   if (!grid) return;
   grid.innerHTML = INSTALLATIONS.map((p, i) =>
-    '<button class="install-card" data-i="' + i + '" aria-label="' + p.title + '">' +
+    '<a href="' + p.image + '" target="_blank" rel="noopener" class="install-card" data-i="' + i + '" aria-label="' + p.title + '">' +
     '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy">' +
-    '<span class="ic-over"><strong>' + p.title + '</strong><span>' + p.tag + '</span></span></button>'
+    '<span class="ic-over"><strong>' + p.title + '</strong><span>' + p.tag + '</span></span></a>'
   ).join("");
 
   const lightbox = document.getElementById("lightbox");
-  const lbImg = document.getElementById("lbImg");
-  const lbCap = document.getElementById("lbCap");
-  const close = () => { lightbox.hidden = true; lbImg.src = ""; };
   grid.addEventListener("click", e => {
     const card = e.target.closest(".install-card");
     if (!card) return;
+    e.preventDefault();
     const p = INSTALLATIONS[Number(card.dataset.i)];
-    lbImg.src = p.image;
-    lbImg.alt = p.title;
-    lbCap.textContent = p.title + " — " + p.tag;
-    lightbox.hidden = false;
+    openLightbox(p.image, p.title, p.title + " — " + p.tag);
   });
-  document.getElementById("lbClose").addEventListener("click", close);
-  lightbox.addEventListener("click", e => { if (e.target === lightbox) close(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !lightbox.hidden) close(); });
+  const close = () => {
+    if (!lightbox) return;
+    lightbox.hidden = true;
+    const lbImg = document.getElementById("lbImg");
+    if (lbImg) lbImg.src = "";
+  };
+  const lbClose = document.getElementById("lbClose");
+  if (lbClose) lbClose.addEventListener("click", close);
+  if (lightbox) lightbox.addEventListener("click", e => { if (e.target === lightbox) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && lightbox && !lightbox.hidden) close(); });
 }
 
 function appCard(app) {
@@ -403,6 +416,13 @@ function setupCatalogue() {
 
   document.getElementById("fbPrev").addEventListener("click", () => catGoTo(catIndex - 1));
   document.getElementById("fbNext").addEventListener("click", () => catGoTo(catIndex + 1));
+  const fbView = document.getElementById("fbViewport");
+  if (fbView) fbView.addEventListener("click", event => {
+    const page = event.target.closest(".cat-page");
+    const img = page && page.querySelector("img");
+    if (!img) return;
+    openLightbox(img.src, img.alt || "Catalogue page", img.alt || "Catalogue page");
+  });
   ["fbDots", "fbThumbs"].forEach(id => document.getElementById(id).addEventListener("click", event => {
     const btn = event.target.closest("[data-cat-go]");
     if (btn) catGoTo(Number(btn.dataset.catGo));
