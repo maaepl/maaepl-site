@@ -1,3 +1,9 @@
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
 const LINKS = {
   catalogue: "https://aidoworld.com/uploads/products/downloads/file_69d659b24b27b_1771998574_c3cc478ee6aede951e5a.pdf",
   mayoxAI216: "#",
