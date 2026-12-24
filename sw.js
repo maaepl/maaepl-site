@@ -1,7 +1,8 @@
-const CACHE = "maaepl-v1";
+const CACHE = "maaepl-v3";
 const CORE = [
   "/",
   "/index.html",
+  "/auto-ingress.html",
   "/apps.html",
   "/styles.css",
   "/app.js",
