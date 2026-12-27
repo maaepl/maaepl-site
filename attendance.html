@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mayox">
+<meta name="theme-color" content="#123A6B">
+<link rel="manifest" href="attendance.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<title>Mayox Attendance — Employee Login &amp; Details | Maayu Enterprises</title>
+<meta name="description" content="Mayox Attendance employee portal — log in with your employee ID and password to check attendance, salary, advances, leaves and travel reimbursement.">
+<link rel="canonical" href="https://www.maaepl.com/attendance.html">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#eef2f7;color:#1B2836;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px}
+#app{max-width:760px;margin:0 auto;min-height:100vh;background:#fff}
+header{background:#123A6B;color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+header img{height:40px;width:40px;object-fit:contain;background:#fff;border-radius:8px}
+header strong{font-size:19px;letter-spacing:.2px}
+#sync{width:10px;height:10px;border-radius:50%;background:#7fdb9a;margin-left:auto;flex:none}
+#sync.busy{background:#f1c40f}#sync.err{background:#e74c3c}
+#mode,#tabs{display:flex;overflow-x:auto;background:#E8EEF5;padding:6px;gap:6px;position:sticky;z-index:2}
+#mode{top:0}#tabs{top:0}
+#mode button,#tabs button{border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;background:#D7E1EE;color:#22303C;white-space:nowrap;min-height:42px}
+#mode button.on{background:#123A6B;color:#fff}
+#tabs button.on{background:#1E5AA8;color:#fff}
+main{padding:10px 12px 60px}
+h2{font-size:21px;text-align:center;margin:12px 0 8px}
+.note{color:#566573;font-size:13px;line-height:1.45;margin:8px 2px}
+.card{background:#F4F7FB;border:1px solid #e1e8f0;border-radius:10px;padding:14px;margin:10px 0}
+.card b{display:block;font-size:17px;margin-bottom:6px}
+.card .line{font-size:14px;margin:3px 0;line-height:1.4}
+.card .muted{color:#566573;font-size:13px}
+label{display:block;font-size:13px;font-weight:600;color:#34495e;margin:10px 2px 4px}
+input,select{width:100%;border:1px solid #c9d4e0;border-radius:8px;padding:11px 12px;font-size:16px;background:#fff;color:#1B2836;min-height:46px}
+input[type=checkbox]{width:auto;min-height:0;transform:scale(1.3);margin-right:6px}
+button.act{width:100%;border:0;border-radius:8px;background:#1E5AA8;color:#fff;font-weight:600;font-size:14px;padding:12px;min-height:46px;margin:8px 0}
+button.act.ghost{background:#D7E1EE;color:#22303C}
+button.act.green{background:#2E9E5B}
+button.act.red{background:#c0392b}
+.row{display:flex;gap:6px;margin:6px 0}
+.row>*{flex:1;margin:6px 0}
+.daterow{display:flex;gap:6px;align-items:center}
+.daterow .datetext{flex:1;min-width:0}
+.daterow button.act{width:auto;min-height:46px;margin:0;padding:10px 12px}
+.datenative{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.checkline{display:flex;align-items:center;font-size:15px;padding:8px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#172b3f;color:#fff;padding:12px 18px;border-radius:24px;font-size:14px;max-width:90%;text-align:center;z-index:99;display:none;box-shadow:0 6px 22px rgba(0,0,0,.25)}
+#printArea{display:none}
+@media print{#app,#toast{display:none!important}#printArea{display:block!important;padding:20px;font-family:-apple-system,sans-serif}body{background:#fff}#printArea h1{font-size:24px}#printArea table{width:100%;border-collapse:collapse;margin-top:14px}#printArea td,#printArea th{border:1px solid #333;padding:8px;text-align:left}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <img src="assets/mayox_logo.jpg" alt="Mayox">
+    <strong>Mayox Attendance</strong>
+    <a href="index.html" style="color:#fff;font-size:13px;text-decoration:none;margin-left:auto;opacity:.9">← Website</a>
+    <span id="sync" title="Cloud status" style="margin-left:8px"></span>
+  </header>
+  <div id="mode"></div>
+  <div id="tabs"></div>
+  <main id="content"></main>
+</div>
+<div id="toast"></div>
+<div id="printArea"></div>
+<script>
+"use strict";
+const DATA_KEY = "mayox_attendance_web_v1";
+const CFG_KEY = "mayox_attendance_cloud_web";
+const AUTH_KEY = "mayox_attendance_auth_web";
+const DEFAULT_PROJECT = "maaepl-attandance";
+const DEFAULT_KEY = "AIzaSyBkYF-FfmgZBcICEsiVlG47pYhRpPsrbH0";
+const ADMIN_EMAIL = "info@maaepl.com";
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = v => "₹" + Math.round(Number(v) || 0).toLocaleString("en-IN");
+const pad2 = n => String(n).padStart(2, "0");
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); };
+const thisMonth = () => today().slice(0, 7);
+const isPastMonth = m => m < thisMonth();
+
+const K256 = [
+0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+const rr = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
+function sha256(str) {
+  const input = new TextEncoder().encode(String(str));
+  const len = input.length;
+  const total = Math.ceil((len + 9) / 64) * 64;
+  const buf = new Uint8Array(total);
+  buf.set(input);
+  buf[len] = 0x80;
+  const bits = len * 8;
+  const hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+  buf[total-8] = (hi>>>24)&255; buf[total-7] = (hi>>>16)&255;
+  buf[total-6] = (hi>>>8)&255;  buf[total-5] = hi&255;
+  buf[total-4] = (lo>>>24)&255; buf[total-3] = (lo>>>16)&255;
+  buf[total-2] = (lo>>>8)&255;  buf[total-1] = lo&255;
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const w = new Uint32Array(64);
+  for (let off = 0; off < total; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = ((buf[off+4*i]<<24) | (buf[off+4*i+1]<<16) | (buf[off+4*i+2]<<8) | buf[off+4*i+3]) >>> 0;
+    for (let i = 16; i < 64; i++) {
+      const s0 = rr(w[i-15],7) ^ rr(w[i-15],18) ^ (w[i-15]>>>3);
+      const s1 = rr(w[i-2],17) ^ rr(w[i-2],19) ^ (w[i-2]>>>10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let [a,b,c,d,e,f,g,h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rr(e,6) ^ rr(e,11) ^ rr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K256[i] + w[i]) >>> 0;
+      const S0 = rr(a,2) ^ rr(a,13) ^ rr(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+    H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+  }
+  return H.map(x => x.toString(16).padStart(8, "0")).join("");
+}
+
+function defaults() {
+  return { employees: [], attendance: [], advances: [], deductions: [], travelExpenses: [], payments: [], leaveRequests: [],
+    sales: [], salesTargets: [], monthlySales: [],
+    settings: { leaves_per_year: "10", saturday_working: "1", sunday_working: "0", admin_hash: "" } };
+}
+function loadState() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DATA_KEY));
+    if (d && Array.isArray(d.employees)) {
+      d.attendance = d.attendance || []; d.advances = d.advances || []; d.deductions = d.deductions || [];
+      d.travelExpenses = d.travelExpenses || []; d.payments = d.payments || []; d.leaveRequests = d.leaveRequests || [];
+      d.sales = d.sales || []; d.salesTargets = d.salesTargets || []; d.monthlySales = d.monthlySales || [];
+      d.employees.forEach(e => {
+        e.ratePerKm = Math.max(0, Number(e.ratePerKm)||0);
+        e.yearlyLeave = Math.max(0, Number(e.yearlyLeave)||10);
+        e.sickLeave = Math.max(0, Number(e.sickLeave)||0);
+        e.paidLeave = Math.max(0, Number(e.paidLeave)||0);
+      });
+      d.settings = Object.assign(defaults().settings, d.settings || {});
+      return d;
+    }
+  } catch (e) {}
+  return defaults();
+}
+function loadJson(key, fallback) {
+  try { return Object.assign(fallback, JSON.parse(localStorage.getItem(key) || "{}")); }
+  catch (e) { return fallback; }
+}
+let S = loadState();
+let cfg = loadJson(CFG_KEY, { projectId: DEFAULT_PROJECT, apiKey: DEFAULT_KEY });
+let auth = loadJson(AUTH_KEY, { adminUnlocked: false, employeeCode: "", adminEmail: ADMIN_EMAIL, idToken: "" });
+let role = "employee", tab = "Employees", selectedDate = today(), reportMonth = thisMonth();
+let editingId = null, editingTravel = null, editingAdvance = null, travelEmpId = null, toastTimer = null, busy = 0;
+
+function saveState() { localStorage.setItem(DATA_KEY, JSON.stringify(S)); }
+function saveCfg() { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
+function saveAuth() { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); }
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 2600);
+}
+function status(kind) {
+  const el = $("#sync"); el.className = kind || "";
+}
+
+function employees() { return S.employees.slice().sort((a,b) => a.name.localeCompare(b.name, undefined, {sensitivity:"base"})); }
+function employeeByCode(code) { return S.employees.find(e => String(e.code).toLowerCase() === String(code).trim().toLowerCase()) || null; }
+function freeCode(code, exceptId = -1) {
+  let r = String(code || "").trim().toUpperCase();
+  if (!r) r = "EMP" + ((S.employees.reduce((m,e) => Math.max(m, e.id), 0) || 0) + 1);
+  let n = 1;
+  while (S.employees.some(e => e.code.toLowerCase() === r.toLowerCase() && e.id !== exceptId)) { r = String(code).trim().toUpperCase() + n; n++; }
+  return r;
+}
+function addEmployee(name, salary, code, password, d, j, pan, bank, pf, ratePerKm, yearlyLeave, sickLeave, paidLeave) {
+  const id = (S.employees.reduce((m,e) => Math.max(m,e.id), 0) || 0) + 1;
+  S.employees.push({ id, name: String(name).trim(), salary: Number(salary) || 0, code: freeCode(code), password,
+    designation: String(d||"").trim(), joiningDate: String(j||"").trim(), pan: String(pan||"").trim().toUpperCase(),
+    bankAccount: String(bank||"").trim(), pfAccount: String(pf||"").trim().toUpperCase(),
+    ratePerKm: Math.max(0, Number(ratePerKm)||0), yearlyLeave: Math.max(0, Number(yearlyLeave)||10),
+    sickLeave: Math.max(0, Number(sickLeave)||0), paidLeave: Math.max(0, Number(paidLeave)||0) });
+  return id;
+}
+function updateEmployee(id, name, salary, code, password, d, j, pan, bank, pf, ratePerKm, yearlyLeave, sickLeave, paidLeave) {
+  const e = S.employees.find(x => x.id === id); if (!e) return;
+  e.name = String(name).trim(); e.salary = Number(salary) || 0; e.code = freeCode(code, id);
+  if (password) e.password = password;
+  e.designation = String(d||"").trim(); e.joiningDate = String(j||"").trim();
+  e.pan = String(pan||"").trim().toUpperCase(); e.bankAccount = String(bank||"").trim();
+  e.pfAccount = String(pf||"").trim().toUpperCase();
+  e.ratePerKm = Math.max(0, Number(ratePerKm)||0);
+  e.yearlyLeave = Math.max(0, Number(yearlyLeave)||10);
+  e.sickLeave = Math.max(0, Number(sickLeave)||0);
+  e.paidLeave = Math.max(0, Number(paidLeave)||0);
+  recalcTravelForEmployee(id);
+}
+function rateFor(id) { const e = S.employees.find(x => x.id === id); return Math.max(0, Number(e && e.ratePerKm)||0); }
+function recalcTravelForEmployee(id) {
+  const rate = rateFor(id);
+  (S.travelExpenses || []).filter(t => t.employeeId === id).forEach(t => {
+    t.ratePerKm = rate;
+    t.travelAmount = t.totalKm * rate;
+    t.travelExpense = t.travelAmount + t.hotelExpense + t.foodExpense + t.customHeadAmount;
+  });
+}
+function deleteEmployee(id) {
+  S.employees = S.employees.filter(e => e.id !== id);
+  S.attendance = S.attendance.filter(a => a.employeeId !== id);
+  S.advances = S.advances.filter(a => a.employeeId !== id);
+  S.deductions = S.deductions.filter(d => d.employeeId !== id);
+  S.travelExpenses = (S.travelExpenses || []).filter(t => t.employeeId !== id);
+  S.payments = (S.payments || []).filter(p => p.employeeId !== id);
+  S.leaveRequests = (S.leaveRequests || []).filter(r => r.employeeId !== id);
+}
+function attendanceOn(date) {
+  const m = {}; S.attendance.filter(a => a.date === date).forEach(a => m[a.employeeId] = a.status); return m;
+}
+function attendanceFor(id, from, to) {
+  return S.attendance.filter(a => a.employeeId === id && a.date >= from && a.date <= to).sort((a,b) => a.date.localeCompare(b.date));
+}
+function setAttendance(id, date, st) {
+  S.attendance = S.attendance.filter(a => !(a.employeeId === id && a.date === date));
+  if (st !== "CLEAR") S.attendance.push({ employeeId: id, date, status: st });
+}
+function advancesFor(id) { return S.advances.filter(a => a.employeeId === id).sort((a,b) => a.date.localeCompare(b.date)); }
+function totalAdvance(id) { return advancesFor(id).reduce((s,a) => s + (a.amount||0), 0); }
+function addAdvance(id, date, amount, note, cut, type) {
+  const nid = (S.advances.reduce((m,a) => Math.max(m,a.id), 0) || 0) + 1;
+  S.advances.push({ id: nid, employeeId: id, date: String(date).trim(), amount: Number(amount)||0,
+    note: String(note||"").trim(), monthlyCut: type === "TRAVEL" ? 0 : (Number(cut)||0),
+    type: type === "TRAVEL" ? "TRAVEL" : "SALARY" });
+  rebuildDeductions(id);
+}
+function updateAdvance(id, empId, date, amount, note, cut, type) {
+  const a = (S.advances || []).find(x => x.id === id);
+  if (!a) return;
+  a.employeeId = empId; a.date = String(date).trim(); a.amount = Number(amount)||0;
+  a.note = String(note||"").trim();
+  a.monthlyCut = type === "TRAVEL" ? 0 : (Number(cut)||0);
+  a.type = type === "TRAVEL" ? "TRAVEL" : "SALARY";
+  rebuildDeductions(empId);
+}
+function deleteAdvance(id) {
+  const a = S.advances.find(x => x.id === id);
+  S.advances = S.advances.filter(x => x.id !== id);
+  if (a) rebuildDeductions(a.employeeId);
+}
+function deductionsFor(id) { return S.deductions.filter(d => d.employeeId === id).sort((a,b) => a.month.localeCompare(b.month)); }
+function deductionRow(id, month) { return S.deductions.find(d => d.employeeId === id && d.month === month) || null; }
+function hasManualDeduction(id, month) { const d = deductionRow(id, month); return !!(d && d.manual); }
+function setManualDeduction(id, month, amount) {
+  const d = deductionRow(id, month);
+  if (d) { d.amount = Math.max(0, Number(amount)||0); d.manual = true; }
+  else S.deductions.push({ employeeId: id, month, amount: Math.max(0, Number(amount)||0), manual: true });
+}
+function clearManualDeduction(id, month) { S.deductions = S.deductions.filter(d => !(d.employeeId === id && d.month === month && d.manual)); }
+function travelRow(id, month) { return (S.travelExpenses || []).find(t => t.employeeId === id && t.month === month) || null; }
+function travelFor(id) { return (S.travelExpenses || []).filter(t => t.employeeId === id).sort((a,b) => a.month.localeCompare(b.month)); }
+function travelAmountOf(km, rate) { return Math.max(0, Number(km)||0) * Math.max(0, Number(rate)||0); }
+function travelForMonth(id, month) { const t = travelRow(id, month); return t ? Number(t.travelExpense) || 0 : 0; }
+function saveTravelExpense(id, month, km, hotel, food, headName, headAmount) {
+  const d = {
+    employeeId: id, month,
+    totalKm: Math.max(0, Number(km)||0), ratePerKm: rateFor(id),
+    hotelExpense: Math.max(0, Number(hotel)||0), foodExpense: Math.max(0, Number(food)||0),
+    customHeadName: String(headName||"").trim(), customHeadAmount: Math.max(0, Number(headAmount)||0)
+  };
+  d.travelAmount = d.totalKm * d.ratePerKm;
+  d.travelExpense = d.travelAmount + d.hotelExpense + d.foodExpense + d.customHeadAmount;
+  const t = travelRow(id, month);
+  if (t) Object.assign(t, d);
+  else { S.travelExpenses = S.travelExpenses || []; S.travelExpenses.push(d); }
+}
+function deleteTravelExpense(id, month) { S.travelExpenses = (S.travelExpenses || []).filter(t => !(t.employeeId === id && t.month === month)); }
+function refreshTravelPreview() {
+  const emp = document.getElementById("travEmp");
+  const rate = rateFor(emp ? Number(emp.value) : -1);
+  const amount = travelAmountOf(num("travKm"), rate);
+  const total = amount + (num("travHotel")||0) + (num("travFood")||0) + (num("travCustomAmount")||0);
+  const a = document.getElementById("travAmountLine"), b = document.getElementById("travTotalLine"), r = document.getElementById("travRateLine");
+  if (a) a.innerHTML = "Travel amount (KM × rate): <b>" + money(amount) + "</b>";
+  if (b) b.innerHTML = "Total travel expense: <b>" + money(total) + "</b>";
+  if (r) r.innerHTML = "Rate per KM — employee head se auto: <b>" + money(rate) + "</b>";
+}
+function paymentRow(id, month) { return (S.payments || []).find(p => p.employeeId === id && p.month === month) || null; }
+function savePaidDates(id, month, salaryDate, reimbDate) {
+  const d = { employeeId: id, month,
+    salaryPaidDate: String(salaryDate||"").trim(), reimbursementPaidDate: String(reimbDate||"").trim() };
+  const p = paymentRow(id, month);
+  if (p) Object.assign(p, d);
+  else { S.payments = S.payments || []; S.payments.push(d); }
+}
+function monthEnd(m) { const [y, mm] = m.split("-").map(Number); return m + "-" + pad2(new Date(y, mm, 0).getDate()); }
+function shiftMonth(m, delta) { const [y, mm] = m.split("-").map(Number); const d = new Date(y, mm - 1 + delta, 1); return d.getFullYear() + "-" + pad2(d.getMonth()+1); }
+function computeDeduction(id, month, advances) {
+  const row = deductionRow(id, month); if (row && row.manual) return;
+  const end = monthEnd(month);
+  const active = advances.filter(a => a.date <= end);
+  if (!active.length) return;
+  const given = active.reduce((s,a) => s + a.amount, 0);
+  const cutBefore = deductionsFor(id).filter(d => d.month < month).reduce((s,d) => s + d.amount, 0);
+  const balance = Math.max(0, given - cutBefore);
+  const full = active.some(a => !(a.monthlyCut > 0));
+  const perMonth = active.reduce((s,a) => s + Math.max(0, a.monthlyCut||0), 0);
+  const cut = balance <= 0 ? 0 : (full ? balance : Math.min(balance, perMonth));
+  if (row) { row.amount = cut; row.manual = false; }
+  else S.deductions.push({ employeeId: id, month, amount: cut, manual: false });
+}
+function advanceCut(id, month) {
+  const row = deductionRow(id, month); if (row && row.manual) return row.amount;
+  const adv = advancesFor(id); if (!adv.length) return 0;
+  const first = adv.reduce((m,a) => !m || a.date.slice(0,7) < m ? a.date.slice(0,7) : m, "");
+  if (!/^\d{4}-\d{2}$/.test(first)) return 0;
+  let cur = first, guard = 0;
+  while (cur <= month && guard++ < 600) {
+    if (!deductionRow(id, cur)) computeDeduction(id, cur, adv);
+    cur = shiftMonth(cur, 1);
+  }
+  const r = deductionRow(id, month); return r ? r.amount : 0;
+}
+function advanceBalanceThrough(id, month) {
+  const end = monthEnd(month);
+  const given = advancesFor(id).filter(a => a.date <= end).reduce((s,a) => s + a.amount, 0);
+  const cut = deductionsFor(id).filter(d => d.month <= month).reduce((s,d) => s + d.amount, 0);
+  return Math.max(0, given - cut);
+}
+function rebuildDeductions(id) {
+  S.deductions = S.deductions.filter(d => !(d.employeeId === id && !d.manual));
+  if (!advancesFor(id).length) return;
+  advanceCut(id, thisMonth());
+}
+function setting(k, dflt) { const v = S.settings[k]; return v == null || v === "" ? dflt : v; }
+function putSetting(k, v) { S.settings[k] = String(v); }
+function statusText(s) { return s === "PRESENT" ? "Present" : s === "ABSENT" ? "Absent" : s === "SICK_LEAVE" ? "Sick Leave" : s === "PAID_LEAVE" ? "Paid Leave" : s === "LEAVE" ? "Leave" : "Present (auto)"; }
+const LEAVE_TYPES = [["SICK_LEAVE","Sick Leave"],["LEAVE","Leave"],["PAID_LEAVE","Paid Leave"]];
+const isLeaveStatus = s => s === "LEAVE" || s === "SICK_LEAVE" || s === "PAID_LEAVE";
+function leaveUsed(id, year, type, exceptDate) {
+  const from = year + "-01-01", to = year + "-12-31";
+  return S.attendance.filter(a => a.employeeId === id && a.status === type && a.date >= from && a.date <= to && a.date !== exceptDate).length
+    + (S.leaveRequests||[]).filter(r => r.employeeId === id && r.leaveType === type && r.status === "PENDING" && r.date >= from && r.date <= to && r.date !== exceptDate).length;
+}
+function sickLeaveUsed(id, year) { return leaveUsed(id, year, "SICK_LEAVE"); }
+function leaveOptionsEnabled(emp) { return !!(emp && Number(emp.yearlyLeave) > 0 && Number(emp.sickLeave) > 0 && Number(emp.paidLeave) > 0); }
+function leaveQuotaFor(id, type) {
+  const emp = S.employees.find(e => e.id === id);
+  if (!emp) return type === "LEAVE" ? quota() : 0;
+  if (type === "LEAVE") return quotaFor(emp);
+  if (type === "SICK_LEAVE") return Math.max(0, Number(emp.sickLeave)||0);
+  if (type === "PAID_LEAVE") return Math.max(0, Number(emp.paidLeave)||0);
+  return 0;
+}
+function workingDatesForLeave(start, days) {
+  const out = [], d = new Date(start + "T00:00:00");
+  let guard = 0;
+  while (out.length < days && guard < 400) {
+    const day = d.getDay();
+    if ((day === 6 && satOn()) || (day === 0 && sunOn()) || (day !== 0 && day !== 6)) {
+      out.push(d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()));
+    }
+    d.setDate(d.getDate() + 1);
+    guard++;
+  }
+  return out;
+}
+function leaveRangeFor(start, days) {
+  const working = workingDatesForLeave(start, days);
+  if (!working.length) return [];
+  const out = [], d = new Date(working[0] + "T00:00:00"), last = new Date(working[working.length-1] + "T00:00:00");
+  while (d <= last) {
+    out.push(d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+function applyLeave(id, date, days, type) {
+  const n = Number(days) || 0;
+  if (!(n >= 1)) return "Leave ke din sahi bharein";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return "Date sahi bharein";
+  const working = workingDatesForLeave(date, n);
+  if (working.length < n) return "Itne working din available nahi hain";
+  const dates = leaveRangeFor(date, n);
+  const q = leaveQuotaFor(id, type);
+  if (q <= 0) return "Admin ne ye leave set nahi ki hai";
+  const byYear = {};
+  working.forEach(dt => { const y = dt.slice(0,4); byYear[y] = (byYear[y]||0) + 1; });
+  for (const y in byYear) {
+    if (leaveUsed(id, y, type) + byYear[y] > q) {
+      return type === "SICK_LEAVE" ? "Sick leave balance kam hai"
+        : type === "PAID_LEAVE" ? "Paid leave balance kam hai" : "Leave balance kam hai";
+    }
+  }
+  S.leaveRequests = S.leaveRequests || [];
+  dates.forEach(dt => {
+    const ex = S.leaveRequests.find(r => r.employeeId === id && r.date === dt && r.status === "PENDING");
+    if (ex) { ex.leaveType = type; ex.appliedOn = today(); }
+    else S.leaveRequests.push({ employeeId: id, date: dt, leaveType: type, status: "PENDING", appliedOn: today() });
+  });
+  return "";
+}
+function decideLeave(idx, approve) {
+  const r = (S.leaveRequests||[])[idx]; if (!r) return "Request nahi mila";
+  if (approve) {
+    const year = String(r.date || "").slice(0, 4);
+    if (leaveUsed(r.employeeId, year, r.leaveType, r.date) >= leaveQuotaFor(r.employeeId, r.leaveType)) {
+      return "Leave limit ho chuki hai — pehle quota badlein ya request reject karein";
+    }
+    setAttendance(r.employeeId, r.date, r.leaveType);
+  }
+  r.status = approve ? "APPROVED" : "REJECTED";
+  return "";
+}
+function markAttendance(id, date, st) {
+  setAttendance(id, date, st);
+  return st;
+}
+function quotaFor(emp) { return emp ? Math.max(0, Number(emp.yearlyLeave)||0) : quota(); }
+
+function workingDays(month, sat, sun) {
+  const [y, m] = month.split("-").map(Number), out = [];
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    const date = new Date(y, m-1, d), day = date.getDay();
+    if ((day === 6 && sat) || (day === 0 && sun) || (day !== 0 && day !== 6)) out.push(y + "-" + pad2(m) + "-" + pad2(d));
+  }
+  return out;
+}
+function leaveBalance(id, year, quota) {
+  const used = attendanceFor(id, year + "-01-01", year + "-12-31").filter(a => a.status === "LEAVE").length;
+  return Math.max(0, quota - used);
+}
+function monthlyRow(emp, month, sat, sun, quota) {
+  const days = workingDays(month, sat, sun), inMonth = new Set(days);
+  const recs = attendanceFor(emp.id, month + "-01", monthEnd(month)).filter(a => inMonth.has(a.date));
+  const absent = recs.filter(a => a.status === "ABSENT").length;
+  const leave = recs.filter(a => isLeaveStatus(a.status)).length;
+  const sickInMonth = recs.filter(a => a.status === "SICK_LEAVE").length;
+  const paidInMonth = recs.filter(a => a.status === "PAID_LEAVE").length;
+  const leaveOnly = recs.filter(a => a.status === "LEAVE").length;
+  const beforeEnd = shiftMonth(month, -1);
+  const q = quotaFor(emp);
+  const earlier = attendanceFor(emp.id, month.slice(0,4) + "-01", monthEnd(beforeEnd));
+  const available = Math.max(0, q - earlier.filter(a => a.status === "LEAVE").length);
+  const sickAvailable = Math.max(0, Math.max(0, Number(emp.sickLeave)||0) - earlier.filter(a => a.status === "SICK_LEAVE").length);
+  const paidAvailable = Math.max(0, Math.max(0, Number(emp.paidLeave)||0) - earlier.filter(a => a.status === "PAID_LEAVE").length);
+  const quotaPaid = Math.min(leaveOnly, available);
+  const sickPaid = Math.min(sickInMonth, sickAvailable);
+  const paidPaid = Math.min(paidInMonth, paidAvailable);
+  let leaveRemain = available - quotaPaid, paidRemain = paidAvailable - paidPaid, sickRemain = sickAvailable - sickPaid;
+  let coveredAbsent = 0;
+  for (let i = 0; i < absent; i++) {
+    if (leaveRemain > 0) { coveredAbsent++; leaveRemain--; }
+    else if (paidRemain > 0) { coveredAbsent++; paidRemain--; }
+    else if (sickRemain > 0) { coveredAbsent++; sickRemain--; }
+  }
+  const paid = quotaPaid + sickPaid + paidPaid + coveredAbsent, unpaid = leave - quotaPaid - sickPaid - paidPaid;
+  const liveMonth = month >= thisMonth();
+  const present = liveMonth ? recs.filter(a => a.status === "PRESENT").length : days.length - absent - leave;
+  const perDay = days.length ? emp.salary / days.length : 0;
+  const salary = perDay * Math.max(0, present + paid);
+  const cut = advanceCut(emp.id, month);
+  const travel = travelForMonth(emp.id, month);
+  return { employee: emp, workingDays: days.length, present, paidLeave: paid, unpaidLeave: unpaid,
+    absent, perDay, salary, advanceCut: cut, travelExpense: travel, payable: Math.max(0, salary - cut) };
+}
+function satOn() { return setting("saturday_working", "1") === "1"; }
+function sunOn() { return setting("sunday_working", "0") === "1"; }
+function quota() { const n = parseInt(setting("leaves_per_year", "10"), 10); return isNaN(n) ? 10 : n; }
+
+function docUrl() {
+  const p = encodeURIComponent((cfg.projectId || DEFAULT_PROJECT).trim());
+  const k = encodeURIComponent((cfg.apiKey || DEFAULT_KEY).trim());
+  return "https://firestore.googleapis.com/v1/projects/" + p + "/databases/(default)/documents/office/mayox-attendance?key=" + k;
+}
+function exportJson() {
+  return JSON.stringify({
+    employees: employees().map(e => ({ id:e.id, name:e.name, salary:e.salary, code:e.code, password:e.password,
+      designation:e.designation||"", joining_date:e.joiningDate||"", pan:e.pan||"",
+      bank_account:e.bankAccount||"", pf_account:e.pfAccount||"", rate_per_km:e.ratePerKm||0,
+      yearly_leave:e.yearlyLeave||10, sick_leave:e.sickLeave||0, paid_leave:e.paidLeave||0,
+      travel_allowance_enabled:!!e.travelAllowanceEnabled })),
+    attendance: S.attendance.map(a => ({ employee_id:a.employeeId, date:a.date, status:a.status })),
+    advances: S.advances.map(a => ({ employee_id:a.employeeId, date:a.date, amount:a.amount,
+      note:a.note||"", monthly_cut:a.monthlyCut||0, type:a.type||"SALARY" })),
+    deductions: S.deductions.map(d => ({ employee_id:d.employeeId, month:d.month, amount:d.amount, manual:!!d.manual })),
+    travel_expenses: (S.travelExpenses||[]).map(t => ({ employee_id:t.employeeId, month:t.month,
+      total_km:t.totalKm, rate_per_km:t.ratePerKm, travel_amount:t.travelAmount, hotel_expense:t.hotelExpense,
+      food_expense:t.foodExpense, travel_expense:t.travelExpense, custom_head_name:t.customHeadName||"",
+      custom_head_amount:t.customHeadAmount, advance:t.advance||0, advance_note:t.advanceNote||"",
+      payment:t.payment||0, payment_date:t.paymentDate||"" })),
+    payments: (S.payments||[]).map(p => ({ employee_id:p.employeeId, month:p.month,
+      salary_paid_date:p.salaryPaidDate||"", reimbursement_paid_date:p.reimbursementPaidDate||"",
+      salary_paid_amount:p.salaryPaidAmount||0 })),
+    leave_requests: (S.leaveRequests||[]).map(r => ({ employee_id:r.employeeId, date:r.date,
+      leave_type:r.leaveType, status:r.status, applied_on:r.appliedOn||"" })),
+    sales: (S.sales||[]).map(s => ({ employee_id:s.employeeId, month:s.month, target:s.target,
+      achieved:s.achieved, base_commission:s.baseCommission, paid_amount:s.paidAmount||0,
+      paid_date:s.paidDate||"" })),
+    sales_targets: (S.salesTargets||[]).map(t => ({ employee_id:t.employeeId, period:t.period,
+      target:t.target, base_commission:t.baseCommission })),
+    monthly_sales: (S.monthlySales||[]).map(m => ({ employee_id:m.employeeId, month:m.month, amount:m.amount })),
+    settings: Object.assign({}, S.settings)
+  });
+}
+function importJson(text) {
+  const r = JSON.parse(text);
+  const prevById = {}, prevByCode = {};
+  (S.employees || []).forEach(p => {
+    prevById[p.id] = p;
+    if (p.code) prevByCode[String(p.code).trim().toLowerCase()] = p;
+  });
+  const prevTravelKeys = new Set((S.advances||[]).filter(a => a.type === "TRAVEL")
+    .map(a => a.employeeId + "|" + a.date + "|" + a.amount));
+  const people = (r.employees||[]).map((o,i) => {
+    const id = Number(o.id)||i+1;
+    const prev = prevById[id] || prevByCode[String(o.code||"").trim().toLowerCase()] || null;
+    return { id, name:o.name||"", salary:Number(o.salary)||0,
+      code:o.code||"", password:o.password || (prev && prev.password) || "", designation:o.designation||"", joiningDate:o.joining_date||"",
+      pan:o.pan||"", bankAccount:o.bank_account||"", pfAccount:o.pf_account||"",
+      ratePerKm: Math.max(0, Number(o.rate_per_km)||0), yearlyLeave: Math.max(0, Number(o.yearly_leave)||10),
+      sickLeave: Math.max(0, Number(o.sick_leave)||0), paidLeave: Math.max(0, Number(o.paid_leave)||0),
+      travelAllowanceEnabled: !!o.travel_allowance_enabled || !!(prev && prev.travelAllowanceEnabled) };
+  });
+  const rateById = {};
+  people.forEach(p => { rateById[p.id] = p.ratePerKm; });
+  const marks = (r.attendance||[]).map(o => ({ employeeId:Number(o.employee_id), date:o.date||"", status:o.status||"" }));
+  const adv = (r.advances||[]).map((o,i) => {
+    const eid = Number(o.employee_id), dt = o.date||"", amt = Number(o.amount)||0;
+    const typ = o.type||"SALARY";
+    return { id:i+1, employeeId:eid, date:dt,
+      amount:amt, note:o.note||"", monthlyCut:Number(o.monthly_cut)||0,
+      type: (typ === "SALARY" && prevTravelKeys.has(eid + "|" + dt + "|" + amt)) ? "TRAVEL" : typ };
+  });
+  const ded = (r.deductions||[]).map(o => ({ employeeId:Number(o.employee_id), month:o.month||"",
+    amount:Number(o.amount)||0, manual:!!o.manual }));
+  const trav = (r.travel_expenses||[]).map(o => {
+    const totalKm = Math.max(0, Number(o.total_km)||0), ratePerKm = Math.max(0, Number(rateById[Number(o.employee_id)])||0);
+    const hotelExpense = Math.max(0, Number(o.hotel_expense)||0), foodExpense = Math.max(0, Number(o.food_expense)||0);
+    const customHeadAmount = Math.max(0, Number(o.custom_head_amount)||0);
+    const travelAmount = totalKm * ratePerKm;
+    return { employeeId:Number(o.employee_id), month:o.month||"", totalKm, ratePerKm, travelAmount,
+      hotelExpense, foodExpense, customHeadName:o.custom_head_name||"", customHeadAmount,
+      travelExpense: travelAmount + hotelExpense + foodExpense + customHeadAmount,
+      advance:Math.max(0, Number(o.advance)||0), advanceNote:String(o.advance_note||""),
+      payment:Math.max(0, Number(o.payment)||0), paymentDate:String(o.payment_date||"") };
+  });
+  const pays = (r.payments||[]).map(o => ({ employeeId:Number(o.employee_id), month:o.month||"",
+    salaryPaidDate:o.salary_paid_date||"", reimbursementPaidDate:o.reimbursement_paid_date||"",
+    salaryPaidAmount:Math.max(0, Number(o.salary_paid_amount)||0) }));
+  const reqs = (r.leave_requests||[]).map(o => ({ employeeId:Number(o.employee_id), date:o.date||"",
+    leaveType:o.leave_type||"LEAVE", status:o.status||"PENDING", appliedOn:o.applied_on||"" }));
+  const sales = (r.sales||[]).map(o => ({ employeeId:Number(o.employee_id), month:o.month||"",
+    target:Number(o.target)||0, achieved:Number(o.achieved)||0, baseCommission:Number(o.base_commission)||0,
+    paidAmount:Math.max(0, Number(o.paid_amount)||0), paidDate:String(o.paid_date||"") }));
+  const salesTargets = (r.sales_targets||[]).map(o => ({ employeeId:Number(o.employee_id),
+    period:o.period||"MONTHLY", target:Number(o.target)||0, baseCommission:Number(o.base_commission)||0 }));
+  const monthlySales = (r.monthly_sales||[]).map(o => ({ employeeId:Number(o.employee_id), month:o.month||"", amount:Number(o.amount)||0 }));
+  const set = Object.assign(defaults().settings, r.settings||{});
+  S = { employees:people, attendance:marks, advances:adv, deductions:ded, travelExpenses:trav, payments:pays,
+    leaveRequests:reqs, sales, salesTargets, monthlySales, settings:set };
+  saveState();
+}
+function cloudError(code, body) {
+  let msg = "";
+  try { const e = JSON.parse(body).error; msg = (e && (e.message || e.status)) || ""; } catch (_) {}
+  return "Cloud error (" + code + (msg ? " " + msg : "") + ")";
+}
+function syncHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return String(s.length) + ":" + (h >>> 0).toString(16);
+}
+function rememberSync(remote, local) {
+  lastCloudRaw = syncHash(remote); lastLocalSynced = syncHash(local);
+  try { localStorage.setItem("mayox_last_cloud_hash", lastCloudRaw);
+        localStorage.setItem("mayox_last_local_hash", lastLocalSynced); } catch (_) {}
+}
+let lastCloudRaw = null, lastLocalSynced = null, pendingRender = false;
+try { lastCloudRaw = localStorage.getItem("mayox_last_cloud_hash");
+      lastLocalSynced = localStorage.getItem("mayox_last_local_hash"); } catch (_) {}
+function isTyping() {
+  const a = document.activeElement;
+  return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT");
+}
+function renderIfReady() {
+  if (pendingRender && !isTyping()) { pendingRender = false; render(); }
+}
+function showRemote(data) {
+  applyRemote(data);
+  if (isTyping()) pendingRender = true;
+  else { pendingRender = false; render(); }
+}
+async function fetchCloudData() {
+  const res = await fetch(docUrl(), { cache:"no-store" });
+  const body = await res.text();
+  if (!res.ok) throw new Error(cloudError(res.status, body));
+  try { return JSON.parse(body).fields.data.stringValue || ""; } catch (_) { return ""; }
+}
+async function pushPayload(payload) {
+  const body = JSON.stringify({ fields: { data: { stringValue: payload } } });
+  const res = await fetch(docUrl() + "&updateMask.fieldPaths=data", { method:"PATCH",
+    headers: { "Content-Type":"application/json" }, body });
+  const reply = await res.text();
+  if (!res.ok) throw new Error(cloudError(res.status, reply));
+  rememberSync(payload, payload);
+}
+function applyRemote(data) {
+  importJson(data);
+  rememberSync(data, exportJson());
+}
+async function cloudPull(quiet) {
+  if (!(cfg.projectId || "").trim() || !(cfg.apiKey || "").trim()) {
+    if (!quiet) toast("Pehle Cloud settings me Project ID aur API key bharein");
+    return false;
+  }
+  busy++; status("busy");
+  try {
+    const data = await fetchCloudData();
+    if (!data) throw new Error("Cloud me abhi koi data nahi hai. Pehle Sync Up karein.");
+    applyRemote(data);
+    pendingRender = false;
+    if (!quiet) toast("Cloud se data download ho gaya");
+    render(); status(""); return true;
+  } catch (e) { status("err"); if (!quiet) toast(e.message || "Cloud download fail"); return false; }
+  finally { busy--; if (!busy) setTimeout(() => status(""), 1500); }
+}
+async function cloudPush(quiet) {
+  if (!(cfg.projectId || "").trim() || !(cfg.apiKey || "").trim()) {
+    if (!quiet) toast("Pehle Cloud settings me Project ID aur API key bharein");
+    return false;
+  }
+  busy++; status("busy");
+  try {
+    await pushPayload(exportJson());
+    if (!quiet) toast("Cloud sync ho gaya");
+    status(""); return true;
+  } catch (e) { status("err"); if (!quiet) toast("Cloud sync fail: " + e.message); return false; }
+  finally { busy--; if (!busy) setTimeout(() => status(""), 1500); }
+}
+async function autoSync() {
+  if (!(cfg.projectId || "").trim() || !(cfg.apiKey || "").trim() || busy) return;
+  busy++; status("busy");
+  try {
+    renderIfReady();
+    const remote = await fetchCloudData();
+    const local = exportJson();
+    const rh = syncHash(remote), lh = syncHash(local);
+    if (lastCloudRaw === null) {
+      if (remote) showRemote(remote);
+      else if (S.employees.length) await pushPayload(local);
+    } else if (rh === lastCloudRaw) {
+      if (lh !== lastLocalSynced) await pushPayload(local);
+    } else if (lh === lastLocalSynced) {
+      if (remote) showRemote(remote);
+      else await pushPayload(local);
+    } else {
+      await pushPayload(local);
+    }
+    status("");
+  } catch (e) { status("err"); }
+  finally { busy--; if (!busy) setTimeout(() => status(""), 1500); }
+}
+async function mutate(fn) { fn(); saveState(); render(); await cloudPush(true); }
+
+function authErrText(d, status) {
+  const raw = (d && d.error && d.error.message) || ("Auth error " + status);
+  const code = String(raw).split(":")[0].trim();
+  const map = {
+    EMAIL_NOT_FOUND: "Firebase me ye user nahi hai — Console me " + ADMIN_EMAIL + " user banayein",
+    INVALID_PASSWORD: "Password galat hai",
+    OPERATION_NOT_ALLOWED: "Firebase Console me Email/Password sign-in enable karein",
+    USER_DISABLED: "Ye user disable hai",
+    TOO_MANY_ATTEMPTS_TRY_LATER: "Bahut attempts — thodi der baad karein",
+    INVALID_EMAIL: "Email address sahi nahi hai",
+    WEAK_PASSWORD: "Password kam se kam 6 chars ka hona chahiye",
+    EXPIRED_OOB_CODE: "Reset link expire ho gaya — dobara mail maangein",
+    INVALID_OOB_CODE: "Reset link galat hai ya istemal ho chuka hai"
+  };
+  return map[code] || raw;
+}
+async function authRequest(path, payload) {
+  const key = (cfg.apiKey || "").trim();
+  if (!key) throw new Error("Pehle Cloud settings me Web API Key bharein");
+  const res = await fetch("https://identitytoolkit.googleapis.com/v1/" + path + "?key=" + encodeURIComponent(key), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(authErrText(d, res.status));
+  return d;
+}
+async function adminSignIn(email, password) {
+  const d = await authRequest("accounts:signInWithPassword", { email, password, returnSecureToken: true });
+  auth.adminEmail = email; auth.idToken = d.idToken || ""; auth.adminUnlocked = true; saveAuth();
+  return d;
+}
+async function adminSendReset(email) {
+  return authRequest("accounts:sendOobCode", { requestType: "PASSWORD_RESET", email });
+}
+
+function btn(label, act, extra, cls) {
+  return '<button class="act ' + (cls||"") + '" data-act="' + act + '" ' + (extra||"") + '>' + esc(label) + '</button>';
+}
+function note(t) { return '<div class="note">' + esc(t) + '</div>'; }
+function fld(labelText, id, value, type, ph) {
+  if (type === "checkbox") return '<label class="checkline"><input type="checkbox" id="' + id + '" ' + (value?"checked":"") + '>' + esc(labelText) + '</label>';
+  if (type === "select") return '<label>' + esc(labelText) + '</label><select id="' + id + '"></select>';
+  return '<label>' + esc(labelText) + '</label><input id="' + id + '" type="' + (type||"text") + '" value="' + esc(value||"") + '" placeholder="' + esc(ph||"") + '">';
+}
+function row(inner) { return '<div class="row">' + inner + '</div>'; }
+function render() {
+  $("#mode").innerHTML = btn(role === "admin" ? "Admin ✓" : "Admin", "role", 'data-role="admin"', role === "admin" ? "" : "ghost") +
+    btn(role === "employee" ? "Employee ✓" : "Employee", "role", 'data-role="employee"', role === "employee" ? "" : "ghost");
+  const showTabs = role === "admin" && auth.adminUnlocked;
+  $("#tabs").innerHTML = showTabs ? ["Attendance","Salary","Advance","Travel","Employees","Settings"].map(t =>
+    '<button data-act="tab" data-tab="' + t + '" class="' + (tab===t?"on":"") + '">' + t + '</button>').join("") : "";
+  if (!(cfg.projectId || "").trim() || !(cfg.apiKey || "").trim()) return renderSetup();
+  if (role === "admin" && !auth.adminUnlocked) return renderAdminLogin();
+  if (role === "employee") return renderEmployee();
+  if (tab === "Employees") renderEmployees();
+  else if (tab === "Attendance") renderAttendance();
+  else if (tab === "Salary") renderSalary();
+  else if (tab === "Advance") renderAdvance();
+  else if (tab === "Travel") renderTravel();
+  else renderSettings();
+}
+function renderSetup() {
+  $("#content").innerHTML = "<h2>First Time Setup</h2>" +
+    fld("Firebase Project ID", "cfgProject", cfg.projectId||"", "text", "Android app ke Settings se copy karein") +
+    fld("Web API Key", "cfgKey", cfg.apiKey||"", "text", "Android app ke Settings se copy karein") +
+    btn("Save & Continue", "setupSave") +
+    note("Ye details Android attendance app ke Settings → Firebase / Cloud me milte hain. Ek baar save karte hi is device par rehte hain.");
+}
+function renderAdminLogin() {
+  const oob = new URLSearchParams(location.search).get("oobCode");
+  if (oob) {
+    $("#content").innerHTML = "<h2>Reset Password</h2>" +
+      fld("Naya password (min 6 chars)", "resetPass", "", "password") +
+      fld("Naya password dobara", "resetPass2", "", "password") +
+      btn("Set New Password", "confirmReset", 'data-oob="' + esc(oob) + '"') +
+      note("Email ka link khola hai — naya password daalein.");
+    return;
+  }
+  $("#content").innerHTML = "<h2>Admin Login</h2>" +
+    fld("Admin email", "adminEmail", auth.adminEmail || ADMIN_EMAIL, "email") +
+    fld("Password", "adminPass", "", "password") +
+    btn("Unlock Admin", "unlockAdmin") +
+    btn("Forgot Password? Email se reset", "forgotAdmin", "", "ghost") +
+    note("Admin ID: " + ADMIN_EMAIL + ". Password Firebase Auth se check hota hai; bhool gaye to email se reset kar sakte hain.");
+}
+function renderEmployee() {
+  const emp = employeeByCode(auth.employeeCode || "");
+  if (!emp) {
+    const hint = employees().length ? employees()[0].code : "ME01";
+    $("#content").innerHTML = "<h2>Employee Login</h2>" +
+      fld("Employee ID (e.g. " + hint + ")", "loginCode", auth.employeeCode||"", "text", hint) +
+      fld("Password", "loginPass", "", "password") + btn("Open My Data", "empLogin") +
+      btn("Refresh from Cloud", "refreshLogin", "", "ghost") +
+      note("Apna ID aur password admin se lein. ID me uppercase/lowercase farak nahi padta.") +
+      (employees().length ? "" : note("Local data nahi hai — 'Refresh from Cloud' dabayein ya Settings me Sync Down karein."));
+    return;
+  }
+  const q = quotaFor(emp), r = monthlyRow(emp, reportMonth, satOn(), sunOn(), q);
+  const remaining = advanceBalanceThrough(emp.id, reportMonth);
+  const showExtraLeave = leaveOptionsEnabled(emp);
+  const applyLeaveTypes = showExtraLeave ? LEAVE_TYPES : [["LEAVE","Leave"]];
+  const thisYear = new Date().getFullYear();
+  let h = "<h2>" + esc(emp.name) + " (" + esc(emp.code) + ")</h2>";
+  h += '<div class="card"><b>Month: ' + esc(reportMonth) + '</b>' +
+    '<div class="line">Working days: ' + r.workingDays + '   Present: ' + r.present + '</div>' +
+    '<div class="line">Paid leave: ' + r.paidLeave + '   Unpaid leave: ' + r.unpaidLeave + '   Absent: ' + r.absent + '</div>' +
+    '<div class="line">Calculated salary: ' + money(r.salary) + '</div>' +
+    '<div class="line">Is mahine advance kata: ' + money(r.advanceCut) + '</div>' +
+    '<div class="line">Baqi advance: ' + money(remaining) + '</div>' +
+    '<div class="line"><b>Payable balance: ' + money(r.payable) + '</b></div>' +
+    '<div class="muted">Leave balance ' + thisYear + ': ' + leaveBalance(emp.id, thisYear, q) + '/' + q + '</div>' +
+    (showExtraLeave ? '<div class="muted">Sick leave: ' + Math.max(0, leaveQuotaFor(emp.id,"SICK_LEAVE") - leaveUsed(emp.id,thisYear,"SICK_LEAVE")) + '/' + leaveQuotaFor(emp.id,"SICK_LEAVE") +
+      '   •   Paid leave: ' + Math.max(0, leaveQuotaFor(emp.id,"PAID_LEAVE") - leaveUsed(emp.id,thisYear,"PAID_LEAVE")) + '/' + leaveQuotaFor(emp.id,"PAID_LEAVE") + '</div>'
+      : '<div class="muted">Sick/Paid leave tabhi dikhegi jab admin teeno leave allotment set karega.</div>') + '</div>';
+  h += row(btn("‹ Prev", "monPrev", "", "ghost") + btn("Next ›", "monNext", "", "ghost"));
+  h += isPastMonth(reportMonth)
+    ? btn("Download My Salary Slip (PDF)", "mySlip")
+    : note("Ye mahina abhi chal raha hai — salary slip sirf pichhle mahine ke liye download hoti hai.");
+  h += btn("Refresh from Cloud", "refresh", "", "ghost");
+  h += "<h2>My Attendance — " + esc(reportMonth) + "</h2>";
+  const marks = attendanceFor(emp.id, reportMonth + "-01", monthEnd(reportMonth));
+  h += marks.length ? marks.map(m => '<div class="card"><div class="line">' + esc(fmtDate(m.date)) + ' — ' + esc(statusText(m.status)) + '</div></div>').join("")
+    : note("Is mahine koi status mark nahi hai; sab working days Present maane gaye hain.");
+  h += "<h2>My Advances</h2>";
+  const adv = advancesFor(emp.id);
+  h += adv.length ? adv.map(a => '<div class="card"><div class="line">' + esc(fmtDate(a.date)) + '   ' + money(a.amount) + '   ' + esc(a.note||"Advance") + '</div></div>').join("") : note("Koi advance nahi hai.");
+  h += "<h2>Travel Reimbursement — " + esc(reportMonth) + "</h2>";
+  h += '<div class="card"><div class="line">Is mahine total reimbursement: <b>' + money(r.travelExpense) + '</b></div>' +
+    '<div class="muted">Rate aur breakdown sirf admin dekh/edit kar sakta hai; aap sirf total dekh sakte hain.</div></div>';
+  const pay = paymentRow(emp.id, reportMonth);
+  h += '<div class="card"><div class="line">Salary paid on: <b>' + esc(pay && pay.salaryPaidDate ? fmtDate(pay.salaryPaidDate) : "Pending") + '</b></div>' +
+    (r.travelExpense > 0 ? '<div class="line">Reimbursement paid on: <b>' + esc(pay && pay.reimbursementPaidDate ? fmtDate(pay.reimbursementPaidDate) : "Pending") + '</b></div>' : "") + '</div>';
+  h += "<h2>Apply Leave</h2>";
+  h += dateFld("Leave start date", "leaveDate", today());
+  h += fld("Kitne din ki leave chahiye?", "leaveDays", "1", "number");
+  h += row(applyLeaveTypes.map(([s, l]) => btn(l, "empLeave", 'data-status="' + s + '"', "ghost")).join(""));
+  h += note("Date aur din bharin — din working din ginoge, beech me Sunday/off Saturday bhi leave me dikh jayenge. " + (showExtraLeave
+    ? "Sick/Paid leave admin ki di gayi limit tak hi milti hai. Leave admin approval ke baad hi salary me count hogi."
+    : "Sick/Paid leave tabhi dikhegi jab admin Employees me teeno leave allotment (Leave, Sick, Paid) dal dega."));
+  const myReqs = (S.leaveRequests||[]).filter(q => q.employeeId === emp.id).slice().sort((a,b) => b.date.localeCompare(a.date));
+  h += "<h2>My Leave Requests</h2>";
+  h += myReqs.length ? myReqs.map(q => '<div class="card"><div class="line">' + esc(fmtDate(q.date)) + '   ' + esc(statusText(q.leaveType)) + '   •   <b>' + esc(q.status) + '</b></div></div>').join("") : note("Aapne abhi koi leave apply nahi ki.");
+  h += btn("Logout", "empLogout", "", "ghost");
+  $("#content").innerHTML = h;
+}
+function renderEmployees() {
+  let h = "<h2>Employees</h2>" + fld("Employee ID", "empCode", "") + fld("Employee name", "empName", "") +
+    fld("Monthly salary", "empSalary", "", "number") + fld("Designation", "empDesig", "") +
+    dateFld("Date of Joining", "empJoining", "") + fld("PAN card number", "empPan", "") +
+    fld("Bank account number", "empBank", "") + fld("PF account number", "empPf", "") +
+    fld("Rate per KM (₹) — ek baar dalein, har mahine apne ap lagega", "empRate", "", "number") +
+    fld("Yearly leave (days)", "empYearlyLeave", "10", "number") +
+    fld("Sick leave (days) — employee isi limit tak apply kar sakta hai", "empSickLeave", "", "number") +
+    fld("Paid leave (days)", "empPaidLeave", "", "number") +
+    fld("Password (edit me blank = old password)", "empPass", "", "password");
+  h += btn(editingId == null ? "Add Employee" : "Update Employee", "saveEmp");
+  if (editingId != null) h += btn("Cancel Edit", "cancelEdit", "", "ghost");
+  const list = employees(), y = new Date().getFullYear();
+  h += note("Total employees: " + list.length + "   •   Leave allotment admin decide karta hai. Sick/Paid tabhi dikhegi jab teeno set hon.");
+  for (const e of list) {
+    h += '<div class="card"><b>' + esc(e.code) + ' — ' + esc(e.name) + '</b>' +
+      '<div class="line">Monthly salary: ' + money(e.salary) + '</div>' +
+      '<div class="muted">Designation: ' + esc(e.designation||"-") + '   •   Joining: ' + esc(e.joiningDate ? fmtDate(e.joiningDate) : "-") + '</div>' +
+      '<div class="muted">PAN: ' + esc(e.pan||"-") + '   •   Bank A/C: ' + esc(e.bankAccount||"-") + '   •   PF: ' + esc(e.pfAccount||"-") + '</div>' +
+      '<div class="line">Leave allotment — Yearly: ' + quotaFor(e) + '   •   Sick: ' + leaveQuotaFor(e.id,"SICK_LEAVE") + '   •   Paid: ' + leaveQuotaFor(e.id,"PAID_LEAVE") + '</div>' +
+      '<div class="line">Balance ' + y + ': Leave ' + leaveBalance(e.id, y, quotaFor(e)) + '/' + quotaFor(e) +
+        (leaveOptionsEnabled(e) ? '   •   Sick ' + Math.max(0,leaveQuotaFor(e.id,"SICK_LEAVE")-leaveUsed(e.id,y,"SICK_LEAVE")) + '/' + leaveQuotaFor(e.id,"SICK_LEAVE") +
+          '   •   Paid ' + Math.max(0,leaveQuotaFor(e.id,"PAID_LEAVE")-leaveUsed(e.id,y,"PAID_LEAVE")) + '/' + leaveQuotaFor(e.id,"PAID_LEAVE")
+          : '   •   Sick/Paid: admin allotment baaki') + '   •   Baqi advance: ' + money(advanceBalanceThrough(e.id, thisMonth())) + '</div>' +
+      '<div class="muted">Rate/km: ' + money(e.ratePerKm) + '   •   Travel reimbursement total: ' + money(travelFor(e.id).reduce((s,t) => s + t.travelExpense, 0)) + '</div>' +
+      row(btn("Edit", "editEmp", 'data-id="' + e.id + '"', "ghost") + btn("Delete", "delEmp", 'data-id="' + e.id + '"', "red")) + '</div>';
+  }
+  h += "<h2>Pending Leave Requests — admin approval zaruri</h2>";
+  const pending = (S.leaveRequests||[]).map((r, i) => ({ r, i })).filter(x => x.r.status === "PENDING");
+  if (!pending.length) h += note("Koi pending leave request nahi hai. Employee apply karne ke baad yahan dikhega.");
+  for (const x of pending) {
+    const e = S.employees.find(y => y.id === x.r.employeeId);
+    h += '<div class="card"><b>' + esc((e?e.code:"") + " " + (e?e.name:"")) + '</b>' +
+      '<div class="line">' + esc(fmtDate(x.r.date)) + '   ' + esc(statusText(x.r.leaveType)) + '   •   Applied: ' + esc(fmtDate(x.r.appliedOn)) + '</div>' +
+      row(btn("Approve", "apprLeave", 'data-id="' + x.i + '"', "green") + btn("Reject", "rejLeave", 'data-id="' + x.i + '"', "red")) + '</div>';
+  }
+  $("#content").innerHTML = h;
+  if (editingId != null) {
+    const e = S.employees.find(x => x.id === editingId);
+    if (e) {
+      const vals = { empCode:e.code, empName:e.name, empSalary:String(Math.round(e.salary)), empDesig:e.designation,
+        empJoining: fmtDate(e.joiningDate), empPan:e.pan, empBank:e.bankAccount, empPf:e.pfAccount,
+        empRate: e.ratePerKm || "", empYearlyLeave: e.yearlyLeave || 10,
+        empSickLeave: e.sickLeave || "", empPaidLeave: e.paidLeave || "" };
+      Object.keys(vals).forEach(id => { const el = document.getElementById(id); if (el) el.value = vals[id]; });
+      const joiningEl = document.getElementById("empJoining");
+      if (joiningEl) {
+        joiningEl.dataset.iso = e.joiningDate || "";
+        const native = document.getElementById("empJoining_native");
+        if (native) native.value = e.joiningDate || "";
+      }
+    }
+  }
+}
+function renderAttendance() {
+  const list = employees();
+  let h = "<h2>Attendance</h2>" + note("Date: " + fmtDate(selectedDate) + " (" + new Date(selectedDate + "T00:00:00").toLocaleDateString("en",{weekday:"short"}) + ")");
+  h += row(btn("‹ Prev", "dayPrev", "", "ghost") + btn("Today", "dayToday", "", "ghost") + btn("Next ›", "dayNext", "", "ghost"));
+  h += dateFld("Pick Date", "dayPick", selectedDate);
+  h += btn("Mark All Present", "markAll");
+  h += note("Current mahine me sirf mark kiye din Present count hote hain; purane mahine me bina mark kiya din Present maana jayega. Absent ya Present jaisa mark karein waisa hi highlight hoga — leave balance salary me adjust hota hai, status nahi badalta.");
+  if (!list.length) { $("#content").innerHTML = h + note("Pehle Employees me employee add karein."); return; }
+  const marks = attendanceOn(selectedDate);
+  for (const e of list) {
+    const st = marks[e.id] || "";
+    h += '<div class="card"><b>' + esc(e.code) + ' — ' + esc(e.name) + '</b><div class="line">Status: ' + esc(statusText(st)) + '</div>' +
+      row([["PRESENT","Present"],["ABSENT","Absent"]].map(([s,l]) => btn(l,
+        "mark", 'data-id="' + e.id + '" data-status="' + s + '"', st === s ? "green" : "ghost")).join("")) + '</div>';
+  }
+  $("#content").innerHTML = h;
+}
+function renderSalary() {
+  let h = "<h2>Salary Report</h2>" + fld("Month (YYYY-MM)", "monthField", reportMonth, "text", "YYYY-MM") +
+    row(btn("‹ Prev", "salPrev", "", "ghost") + btn("Show", "salShow") + btn("Next ›", "salNext", "", "ghost"));
+  const list = employees();
+  if (!list.length) { $("#content").innerHTML = h + note("Pehle employee add karein."); return; }
+  const rows = list.map(e => monthlyRow(e, reportMonth, satOn(), sunOn(), quota()));
+  h += note("Month: " + reportMonth + "   •   Total salary: " + money(rows.reduce((s,r) => s+r.salary,0)));
+  h += note("Is mahine advance kata: " + money(rows.reduce((s,r) => s+r.advanceCut,0)) + "   •   Salary payable: " + money(rows.reduce((s,r) => s+r.payable,0)) + "   •   Travel reimbursement (alag): " + money(rows.reduce((s,r) => s+r.travelExpense,0)));
+  h += note(isPastMonth(reportMonth)
+    ? "Advance kata check karein / badlein, phir Download Slip dabayein."
+    : "Admin current mahina dekh sakta hai — salary slip sirf pichhle mahine ke liye download hoti hai.");
+  for (const r of rows) {
+    const pay = paymentRow(r.employee.id, reportMonth);
+    h += '<div class="card"><b>' + esc(r.employee.code) + ' — ' + esc(r.employee.name) + '</b>' +
+      '<div class="line">Working: ' + r.workingDays + '   Present: ' + r.present + '   Paid leave: ' + r.paidLeave + '   Unpaid: ' + r.unpaidLeave + '   Absent: ' + r.absent + '</div>' +
+      '<div class="line">Salary ' + money(r.salary) + '   −   Advance kata ' + money(r.advanceCut) + '   =   Salary payable ' + money(r.payable) + '</div>' +
+      '<div class="muted">Advance kata: ' + (hasManualDeduction(r.employee.id, reportMonth) ? "manual set" : "auto (advance schedule)") + '</div>' +
+      '<label>Advance se kitna kata (₹)</label><input id="cut_' + r.employee.id + '" type="number" value="' + Math.round(r.advanceCut) + '">' +
+      dateFld("Salary paid date", "salPaid_" + r.employee.id, pay ? pay.salaryPaidDate : "") +
+      (r.travelExpense > 0 ? dateFld("Reimbursement paid date", "reimbPaid_" + r.employee.id, pay ? pay.reimbursementPaidDate : "") : "") +
+      row(btn("Save Paid", "savePaid", 'data-id="' + r.employee.id + '"') + btn("Save Cut", "saveCut", 'data-id="' + r.employee.id + '"') + btn("Auto", "autoCut", 'data-id="' + r.employee.id + '"', "ghost") +
+        (isPastMonth(reportMonth) ? btn("Download Slip", "slip", 'data-id="' + r.employee.id + '"') : "")) + '</div>';
+  }
+  $("#content").innerHTML = h;
+}
+function renderAdvance() {
+  const list = employees();
+  if (!list.length) { $("#content").innerHTML = "<h2>Advance Payments</h2>" + note("Pehle employee add karein."); return; }
+  const all = S.advances.slice().sort((a,b) => a.date.localeCompare(b.date));
+  const ed = editingAdvance ? all.find(x => x.id === editingAdvance) : null;
+  let h = "<h2>Advance Payments</h2>" + fld("Employee", "advEmp", "", "select") +
+    '<label>Advance type</label><select id="advType"><option value="SALARY">Salary advance</option><option value="TRAVEL">Travel advance</option></select>' +
+    dateFld("Advance date", "advDate", ed ? ed.date : today()) +
+    fld("Amount", "advAmount", ed ? ed.amount : "", "number") +
+    fld("Har mahine kitna kata (0 = ek saath)", "advCut", ed && ed.monthlyCut > 0 ? ed.monthlyCut : "", "number") +
+    fld("Note (optional)", "advNote", ed ? ed.note : "") +
+    btn(ed ? "Update Advance" : "Add Advance", "addAdv") +
+    (ed ? btn("Cancel Edit", "cancelAdv", "", "ghost") : "");
+  h += note("Har mahine wali rakam salary se kati hai; baqi agle mahine carry hota hai. 0 = poora advance ek hi mahine me kata.");
+  h += note("Total advances: " + all.length + "   •   Total amount: " + money(all.reduce((s,a) => s+a.amount,0)));
+  for (const a of all) {
+    const e = S.employees.find(x => x.id === a.employeeId);
+    h += '<div class="card"><b>' + esc((e?e.code:"") + " " + (e?e.name:"")) + '</b>' +
+      '<div class="line">' + (a.type === "TRAVEL" ? "Travel advance   " : "Salary advance   ") + esc(fmtDate(a.date)) + '   ' + money(a.amount) + '   ' + esc(a.note||"Advance") + '</div>' +
+      '<div class="muted">' + (a.monthlyCut > 0 ? "Har mahine kata: " + money(a.monthlyCut) : "Ek saath kata: " + money(a.amount)) + '</div>' +
+      row(btn("Edit", "editAdv", 'data-id="' + a.id + '"', "ghost") + btn("Delete", "delAdv", 'data-id="' + a.id + '"', "red")) + '</div>';
+  }
+  $("#content").innerHTML = h;
+  $("#advEmp").innerHTML = list.map(e => '<option value="' + e.id + '" ' + (ed && ed.employeeId === e.id ? "selected" : "") + '>' + esc(e.code + " - " + e.name) + '</option>').join("");
+  $("#advType").value = ed && ed.type === "TRAVEL" ? "TRAVEL" : "SALARY";
+}
+function renderTravel() {
+  const list = employees();
+  if (!list.length) { $("#content").innerHTML = "<h2>Travel Expense</h2>" + note("Pehle employee add karein."); return; }
+  const t = editingTravel ? travelRow(editingTravel[0], editingTravel[1]) : null;
+  const selId = t ? t.employeeId : (travelEmpId || list[0].id);
+  travelEmpId = selId;
+  const month = t ? t.month : reportMonth;
+  const te = t || { totalKm:0, hotelExpense:0, foodExpense:0, customHeadName:"", customHeadAmount:0 };
+  const rate = rateFor(selId);
+  const previewAmount = travelAmountOf(te.totalKm, rate);
+  const previewTotal = previewAmount + (te.hotelExpense||0) + (te.foodExpense||0) + (te.customHeadAmount||0);
+  let h = "<h2>Travel Expense</h2>" +
+    fld("Month (YYYY-MM)", "travMonth", month, "text", "YYYY-MM") +
+    row(btn("‹ Prev", "travPrev", "", "ghost") + btn("Show", "travShow") + btn("Next ›", "travNext", "", "ghost")) +
+    fld("Employee", "travEmp", "", "select") +
+    fld("Total KM (is mahine ke)", "travKm", te.totalKm || "", "number", "100") +
+    '<div class="line" id="travRateLine">Rate per KM — employee head se auto: <b>' + money(rate) + '</b></div>' +
+    note("Rate badalne ke liye Employees me employee edit karein — saari travel entries apne ap update ho jayengi.") +
+    fld("Hotel expense (₹)", "travHotel", te.hotelExpense || "", "number") +
+    fld("Food expense (₹)", "travFood", te.foodExpense || "", "number") +
+    fld("Other head — type karein", "travCustomName", te.customHeadName || "", "text", "e.g. Local conveyance") +
+    fld("Us head ka amount (₹)", "travCustomAmount", te.customHeadAmount || "", "number") +
+    '<div class="line" id="travAmountLine">Travel amount (KM × rate): <b>' + money(previewAmount) + '</b></div>' +
+    '<div class="line" id="travTotalLine">Total travel expense: <b>' + money(previewTotal) + '</b></div>' +
+    btn(t ? "Update Travel Expense" : "Save Travel Expense", "saveTravel") +
+    (t ? btn("Cancel Edit", "cancelTravel", "", "ghost") : "") +
+    note("Example: 100 km × ₹5/km = ₹500 travel amount. Hotel + food + other head milakar total banega. Ye salary slip me nahi dikhega — alag travel reimbursement me dikhoga.");
+  const all = (S.travelExpenses||[]).slice().sort((a,b) => b.month.localeCompare(a.month) || a.employeeId - b.employeeId);
+  h += note("Total travel entries: " + all.length + "   •   Total amount: " + money(all.reduce((s,x) => s + x.travelExpense, 0)));
+  for (const x of all) {
+    const e = S.employees.find(y => y.id === x.employeeId);
+    h += '<div class="card"><b>' + esc((e?e.code:"") + " " + (e?e.name:"")) + '   •   ' + esc(x.month) + '</b>' +
+      '<div class="line">KM ' + x.totalKm + '   ×   Rate ' + money(x.ratePerKm) + ' = Travel amount ' + money(x.travelAmount) + '</div>' +
+      '<div class="line">Hotel ' + money(x.hotelExpense) + '   Food ' + money(x.foodExpense) + '   ' + esc(x.customHeadName||"Other") + ' ' + money(x.customHeadAmount) + '</div>' +
+      '<div class="muted">Total travel expense: ' + money(x.travelExpense) + '</div>' +
+      row(btn("Edit", "editTravel", 'data-id="' + x.employeeId + '" data-month="' + esc(x.month) + '"', "ghost") +
+          btn("Delete", "delTravel", 'data-id="' + x.employeeId + '" data-month="' + esc(x.month) + '"', "red")) + '</div>';
+  }
+  $("#content").innerHTML = h;
+  $("#travEmp").innerHTML = list.map(e =>
+    '<option value="' + e.id + '" ' + (selId === e.id ? "selected" : "") + '>' + esc(e.code + " - " + e.name) + '</option>').join("");
+}
+function renderSettings() {
+  let h = "<h2>Settings</h2>" + fld("Leaves per year", "setLeaves", setting("leaves_per_year","10"), "number") +
+    fld("Saturday working", "setSat", satOn(), "checkbox") + fld("Sunday working", "setSun", sunOn(), "checkbox") +
+    btn("Save Settings", "saveSettings") +
+    "<h2>Admin Password (" + ADMIN_EMAIL + ")</h2>" + fld("Current password", "oldPass", "", "password") +
+    fld("New password (min 6 chars)", "newPass", "", "password") + fld("New password dobara", "newPass2", "", "password") +
+    btn("Change Admin Password", "changeAdmin") +
+    btn("Email se password reset karein", "forgotAdmin", "", "ghost") +
+    btn("Lock Admin (Logout)", "lockAdmin", "", "ghost") +
+    "<h2>Firebase / Cloud</h2>" + fld("Firebase Project ID", "cfgProject", cfg.projectId||"") +
+    fld("Web API Key", "cfgKey", cfg.apiKey||"") +
+    row(btn("Save Config", "saveCfg") + btn("Sync Up", "syncUp") + btn("Sync Down", "syncDown")) +
+    note("Firebase console me Firestore database banayein. Android app aur ye iPhone app ek hi Cloud document use karte hain.") +
+    note("Important: ek samay me sirf ek device se edit karein, warna baad me sync karne wala purana data overwrite kar sakta hai.");
+  $("#content").innerHTML = h;
+}
+function printSlip(r, month) {
+  const e = r.employee;
+  $("#printArea").innerHTML = "<h1>Mayox Attendance</h1><h2>Salary Slip — " + esc(month) + "</h2>" +
+    "<p><b>" + esc(e.name) + "</b> (" + esc(e.code) + ")<br>" + esc(e.designation||"") + "</p>" +
+    "<table><tr><td>Working days</td><td>" + r.workingDays + "</td></tr>" +
+    "<tr><td>Present</td><td>" + r.present + "</td></tr>" +
+    "<tr><td>Paid leave</td><td>" + r.paidLeave + "</td></tr>" +
+    "<tr><td>Unpaid leave</td><td>" + r.unpaidLeave + "</td></tr>" +
+    "<tr><td>Absent</td><td>" + r.absent + "</td></tr>" +
+    "<tr><td>Salary</td><td>" + money(r.salary) + "</td></tr>" +
+    "<tr><td>Advance kata</td><td>" + money(r.advanceCut) + "</td></tr>" +
+    "<tr><th>Payable</th><th>" + money(r.payable) + "</th></tr></table>" +
+    "<p style='margin-top:30px'>Signature: ____________________</p>";
+  window.print();
+}
+function val(id) { const el = document.getElementById(id); return el ? el.value : ""; }
+function checked(id) { const el = document.getElementById(id); return !!(el && el.checked); }
+function num(id) { return parseFloat(val(id)); }
+function fmtDate(v) {
+  const m = String(v || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? m[3] + "-" + m[2] + "-" + m[1] : String(v || "");
+}
+function parseDate(v) {
+  const s = String(v || "").trim();
+  let m = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (m) return m[3] + "-" + m[2] + "-" + m[1];
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? s : "";
+}
+function dateFld(labelText, id, iso) {
+  return '<label>' + esc(labelText + ' (DD-MM-YYYY)') + '</label>' +
+    '<div class="daterow"><input id="' + id + '" class="datetext" value="' + esc(fmtDate(iso)) + '" placeholder="DD-MM-YYYY" data-iso="' + esc(iso || '') + '">' +
+    '<button type="button" class="act ghost" data-act="pickDate" data-target="' + id + '">Calendar</button>' +
+    '<input id="' + id + '_native" type="date" class="datenative" value="' + esc(iso || '') + '"></div>';
+}
+function dateVal(id) {
+  const el = document.getElementById(id); if (!el) return "";
+  const iso = parseDate(el.value);
+  if (iso) { el.dataset.iso = iso; return iso; }
+  return el.dataset.iso || "";
+}
+
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act, id = Number(b.dataset.id);
+  switch (act) {
+    case "role": role = b.dataset.role; render(); break;
+    case "tab": tab = b.dataset.tab; editingTravel = null; editingAdvance = null; render(); break;
+    case "pickDate": {
+      const native = document.getElementById(b.dataset.target + "_native");
+      if (native) { if (typeof native.showPicker === "function") native.showPicker(); else native.click(); }
+      break;
+    }
+    case "unlockAdmin": {
+      const email = (val("adminEmail") || ADMIN_EMAIL).trim(), pass = val("adminPass");
+      if (!pass) { toast("Password bharein"); break; }
+      try { await adminSignIn(email, pass); toast("Admin unlock ho gaya"); render(); }
+      catch (e) { toast(e.message); }
+      break;
+    }
+    case "forgotAdmin": {
+      const email = (val("adminEmail") || ADMIN_EMAIL).trim();
+      try { await adminSendReset(email); toast("Password reset mail bhej diya: " + email + " — mail ka link khol kar naya password set karein."); }
+      catch (e) { toast(e.message); }
+      break;
+    }
+    case "confirmReset": {
+      const p = val("resetPass");
+      if (p.length < 6) { toast("Password kam se kam 6 chars ka hona chahiye"); break; }
+      if (p !== val("resetPass2")) { toast("Dono password same nahi hain"); break; }
+      try {
+        await authRequest("accounts:resetPassword", { oobCode: b.dataset.oob, newPassword: p });
+        toast("Password badal gaya — ab admin login karein");
+        history.replaceState(null, "", location.pathname);
+        renderAdminLogin();
+      } catch (e) { toast(e.message); }
+      break;
+    }
+    case "lockAdmin": auth.adminUnlocked = false; auth.idToken = ""; saveAuth(); render(); break;
+    case "changeAdmin": {
+      const email = (auth.adminEmail || ADMIN_EMAIL).trim();
+      const oldPass = val("oldPass"), p = val("newPass");
+      if (!oldPass) { toast("Current password bharein"); break; }
+      if (p.length < 6 || p !== val("newPass2")) { toast("Naya password 6+ chars aur dono same hon"); break; }
+      try {
+        await adminSignIn(email, oldPass);
+        await authRequest("accounts:update", { idToken: auth.idToken, password: p, returnSecureToken: true });
+        toast("Admin password badal gaya");
+        ["oldPass","newPass","newPass2"].forEach(i => { const el = document.getElementById(i); if (el) el.value = ""; });
+      } catch (e) { toast(e.message); }
+      break;
+    }
+    case "empLogin": {
+      const code = val("loginCode").trim(), e = employeeByCode(code);
+      if (!e) { toast(S.employees.length ? "Employee ID sahi nahi hai" : "Pehle Cloud se data download karein (Refresh from Cloud)"); break; }
+      if (!e.password) { toast("Admin se password set karwayein"); break; }
+      if (sha256(val("loginPass")) !== e.password) { toast("Password galat hai"); break; }
+      auth.employeeCode = code; saveAuth(); render(); break;
+    }
+    case "empLogout": auth.employeeCode = ""; saveAuth(); render(); break;
+    case "refreshLogin": await cloudPull(false); break;
+    case "saveEmp": {
+      const n = val("empName").trim(), s = num("empSalary"), p = val("empPass"), rate = num("empRate"), yearlyLeave = num("empYearlyLeave");
+      if (!n || !(s >= 0)) { toast("Naam aur salary sahi bharein"); break; }
+      if (!(rate >= 0)) { toast("Rate per KM sahi bharein"); break; }
+      if (!(yearlyLeave >= 0)) { toast("Yearly leave sahi bharein"); break; }
+      if (editingId == null && p.length < 4) { toast("Employee password kam se kam 4 chars ka daalein"); break; }
+      let sickLeave = num("empSickLeave"), paidLeave = num("empPaidLeave");
+      if (yearlyLeave > 0 && !val("empSickLeave").trim() && !val("empPaidLeave").trim()) {
+        sickLeave = Number(prompt("Sick leave kitni din?", "0")) || 0;
+        paidLeave = Number(prompt("Paid leave kitni din?", "0")) || 0;
+        if (sickLeave < 0 || paidLeave < 0) { toast("Sick/Paid leave sahi bharein"); break; }
+      }
+      if (!(sickLeave >= 0) || !(paidLeave >= 0)) { toast("Sick/Paid leave sahi bharein"); break; }
+      const extra = [val("empDesig"), dateVal("empJoining"), val("empPan"), val("empBank"), val("empPf"), rate, yearlyLeave, sickLeave, paidLeave];
+      await mutate(() => {
+        if (editingId == null) addEmployee(n, s, val("empCode"), sha256(p), ...extra);
+        else updateEmployee(editingId, n, s, val("empCode"), p ? sha256(p) : "", ...extra);
+        editingId = null; toast("Saved");
+      });
+      break;
+    }
+    case "editEmp": editingId = id; render(); break;
+    case "cancelEdit": editingId = null; render(); break;
+    case "delEmp": {
+      const e = S.employees.find(x => x.id === id);
+      if (!confirm("Delete " + (e?e.name:"") + "? Saari attendance aur advance bhi delete ho jayenge.")) break;
+      await mutate(() => { deleteEmployee(id); toast("Deleted"); }); break;
+    }
+    case "dayPrev": selectedDate = shiftDay(selectedDate, -1); render(); break;
+    case "dayNext": selectedDate = shiftDay(selectedDate, 1); render(); break;
+    case "dayToday": selectedDate = today(); render(); break;
+    case "markAll": if (!employees().length) { toast("Pehle employee add karein"); break; }
+      await mutate(() => { employees().forEach(e => setAttendance(e.id, selectedDate, "PRESENT")); toast("Sab Present mark ho gaye"); }); break;
+    case "mark": {
+      const cur = attendanceOn(selectedDate)[id], st = b.dataset.status;
+      const next = cur === st ? "CLEAR" : st;
+      await mutate(() => markAttendance(id, selectedDate, next));
+      break;
+    }
+    case "empLeave": {
+      const emp = employeeByCode(auth.employeeCode || "");
+      if (!emp) { toast("Pehle employee login karein"); break; }
+      const days = parseInt(val("leaveDays"), 10) || 0;
+      if (!(days > 0)) { toast("Leave ke din sahi bharein"); break; }
+      const err = applyLeave(emp.id, dateVal("leaveDate"), days, b.dataset.status);
+      if (err) { toast(err); break; }
+      await mutate(() => toast(days + " din ki leave request admin approval ke liye bhej di gayi"));
+      break;
+    }
+    case "apprLeave": {
+      const err = decideLeave(id, true);
+      if (err) { toast(err); break; }
+      await mutate(() => toast("Leave approved"));
+      break;
+    }
+    case "rejLeave": {
+      const err = decideLeave(id, false);
+      if (err) { toast(err); break; }
+      await mutate(() => toast("Leave reject ho gaya"));
+      break;
+    }
+    case "monPrev": reportMonth = shiftMonth(reportMonth, -1); render(); break;
+    case "monNext": {
+      const nxt = shiftMonth(reportMonth, 1);
+      if (!isPastMonth(nxt)) { toast("Current ya upcoming mahine ki slip available nahi"); break; }
+      reportMonth = nxt; render(); break;
+    }
+    case "salPrev": reportMonth = shiftMonth(reportMonth, -1); render(); break;
+    case "salNext": reportMonth = shiftMonth(reportMonth, 1); render(); break;
+    case "salShow": { const m = val("monthField").trim(); if (!/^\d{4}-\d{2}$/.test(m)) { toast("Month format YYYY-MM hona chahiye"); break; } reportMonth = m; render(); break; }
+    case "savePaid": await mutate(() => {
+      savePaidDates(id, reportMonth, dateVal("salPaid_" + id), dateVal("reimbPaid_" + id));
+      toast("Paid dates save ho gaye");
+    }); break;
+    case "saveCut": { const amt = num("cut_" + id); if (!(amt >= 0)) { toast("Advance kata sahi bharein"); break; }
+      await mutate(() => { setManualDeduction(id, reportMonth, amt); toast("Advance kata save ho gaya"); }); break; }
+    case "autoCut": await mutate(() => { clearManualDeduction(id, reportMonth); toast("Auto cut par wapas aa gaya"); }); break;
+    case "slip": {
+      if (!isPastMonth(reportMonth)) { toast("Sirf pichhle mahine ki slip download ho sakti hai"); break; }
+      const e = S.employees.find(x => x.id === id); if (!e) break;
+      const amt = num("cut_" + id); if (!(amt >= 0)) { toast("Advance kata sahi bharein"); break; }
+      await mutate(() => { if (amt !== Math.round(advanceCut(id, reportMonth))) setManualDeduction(id, reportMonth, amt); });
+      printSlip(monthlyRow(e, reportMonth, satOn(), sunOn(), quota()), reportMonth); break;
+    }
+    case "mySlip": {
+      if (!isPastMonth(reportMonth)) { toast("Sirf pichhle mahine ki slip download ho sakti hai"); break; }
+      const e = employeeByCode(auth.employeeCode||""); if (e) printSlip(monthlyRow(e, reportMonth, satOn(), sunOn(), quota()), reportMonth); break;
+    }
+    case "addAdv": {
+      const amount = num("advAmount"), cut = num("advCut") || 0;
+      if (!(amount > 0) || cut < 0) { toast("Amount aur monthly cut sahi bharein"); break; }
+      const kind = $("#advType") ? $("#advType").value : "SALARY";
+      await mutate(() => {
+        if (editingAdvance) {
+          updateAdvance(editingAdvance, Number($("#advEmp").value), dateVal("advDate"), amount, val("advNote"), cut, kind);
+          editingAdvance = null; toast("Advance update ho gaya");
+        } else {
+          addAdvance(Number($("#advEmp").value), dateVal("advDate"), amount, val("advNote"), cut, kind);
+          toast(kind === "TRAVEL" ? "Travel advance save ho gaya" : "Advance save ho gaya");
+        }
+      });
+      break;
+    }
+    case "editAdv": editingAdvance = id; render(); break;
+    case "cancelAdv": editingAdvance = null; render(); break;
+    case "delAdv": await mutate(() => { if (editingAdvance === id) editingAdvance = null; deleteAdvance(id); toast("Deleted"); }); break;
+    case "saveTravel": {
+      const empId = Number(val("travEmp")), month = val("travMonth").trim();
+      if (!empId) { toast("Employee chuno"); break; }
+      if (!/^\d{4}-\d{2}$/.test(month)) { toast("Month format YYYY-MM hona chahiye"); break; }
+      const km = num("travKm"), hotel = num("travHotel"), food = num("travFood"), headAmount = num("travCustomAmount");
+      if (!(km>=0) || !(hotel>=0) || !(food>=0) || !(headAmount>=0)) { toast("KM aur expenses sahi bharein"); break; }
+      await mutate(() => {
+        saveTravelExpense(empId, month, km, hotel, food, val("travCustomName"), headAmount);
+        editingTravel = null; travelEmpId = empId; reportMonth = month; toast("Travel expense save ho gaya");
+      });
+      break;
+    }
+    case "editTravel": editingTravel = [id, b.dataset.month]; travelEmpId = id; render(); break;
+    case "cancelTravel": editingTravel = null; render(); break;
+    case "delTravel": await mutate(() => {
+      deleteTravelExpense(id, b.dataset.month);
+      if (editingTravel && editingTravel[0] === id && editingTravel[1] === b.dataset.month) editingTravel = null;
+      toast("Deleted");
+    }); break;
+    case "travPrev": reportMonth = shiftMonth(reportMonth, -1); editingTravel = null; render(); break;
+    case "travNext": reportMonth = shiftMonth(reportMonth, 1); editingTravel = null; render(); break;
+    case "travShow": {
+      const m = val("travMonth").trim();
+      if (!/^\d{4}-\d{2}$/.test(m)) { toast("Month format YYYY-MM hona chahiye"); break; }
+      reportMonth = m; editingTravel = null; render(); break;
+    }
+    case "saveSettings": {
+      const n = parseInt(val("setLeaves"), 10);
+      if (isNaN(n) || n < 0) { toast("Leave count sahi bharein"); break; }
+      await mutate(() => { putSetting("leaves_per_year", n); putSetting("saturday_working", checked("setSat")?"1":"0"); putSetting("sunday_working", checked("setSun")?"1":"0"); toast("Settings saved"); });
+      break;
+    }
+    case "setupSave": {
+      cfg.projectId = val("cfgProject").trim(); cfg.apiKey = val("cfgKey").trim();
+      if (!cfg.projectId || !cfg.apiKey) { toast("Dono fields bharein"); break; }
+      saveCfg(); toast("Config saved"); await cloudPull(false); render(); break;
+    }
+    case "saveCfg": {
+      cfg.projectId = val("cfgProject").trim(); cfg.apiKey = val("cfgKey").trim(); saveCfg();
+      toast(cfg.projectId && cfg.apiKey ? "Cloud config saved" : "Project ID aur API key dono bharein"); break;
+    }
+    case "syncUp": await cloudPush(false); break;
+    case "syncDown": await cloudPull(false); break;
+    case "refresh": await cloudPull(false); break;
+  }
+});
+function shiftDay(date, delta) { const d = new Date(date + "T00:00:00"); d.setDate(d.getDate() + delta); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+document.addEventListener("change", ev => {
+  if (ev.target.id === "dayPick") { const d = dateVal("dayPick"); if (d) { selectedDate = d; render(); } }
+  if (ev.target.id.endsWith("_native")) {
+    const id = ev.target.id.slice(0, -7), text = document.getElementById(id);
+    if (text) { text.value = fmtDate(ev.target.value); text.dataset.iso = ev.target.value; }
+  }
+  if (ev.target.classList && ev.target.classList.contains("datetext")) {
+    const iso = parseDate(ev.target.value);
+    ev.target.dataset.iso = iso;
+    const native = document.getElementById(ev.target.id + "_native");
+    if (native) native.value = iso;
+  }
+  if (ev.target.id === "travEmp" && ev.target.value) { travelEmpId = Number(ev.target.value); refreshTravelPreview(); }
+});
+document.addEventListener("input", ev => {
+  if (["travKm","travHotel","travFood","travCustomAmount"].includes(ev.target.id)) refreshTravelPreview();
+});
+(async function init() {
+  await cloudPull(true);
+  render();
+  setInterval(autoSync, 20000);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>

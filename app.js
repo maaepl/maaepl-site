@@ -17,7 +17,7 @@ const LINKS = {
   mayoxAI216Party: "#",
   mayoxAI211: "#",
   attendanceAndroid: "#",
-  attendanceIOS: "#",
+  attendanceIOS: "attendance.html",
   attendancePCSetup: "#",
   attendancePCZip: "#"
 };
@@ -114,11 +114,11 @@ const APPS = [
     url: LINKS.attendanceAndroid, note: "Android app · Firebase sync"
   },
   {
-    id: "attendance-ios", name: "Mayox Attendance", category: "attendance", icon: "iOS", iconClass: "web",
-    platform: "iPhone / iPad", version: "Web App",
-    description: "The same attendance experience optimized for Apple devices. Works straight from Safari — add it to your home screen like a native app.",
-    features: ["Add to Home Screen", "Offline ready", "Touch optimized", "Instant sync"],
-    url: LINKS.attendanceIOS, note: "Web app (PWA) · Safari recommended"
+    id: "attendance-ios", name: "Mayox Attendance Web", category: "attendance", icon: "WEB", iconClass: "web",
+    platform: "Any device", version: "Web App",
+    description: "Employee portal — log in with your employee ID and password from any browser to check your attendance, salary, advances, leaves and travel reimbursement.",
+    features: ["Employee login", "Check own salary & attendance", "Leave request", "Cloud sync"],
+    url: LINKS.attendanceIOS, note: "Web app · works on phone, tablet & PC"
   },
   {
     id: "attendance-pc", name: "Mayox Attendance PC", category: "desktop", icon: "PC", iconClass: "desktop",

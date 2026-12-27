@@ -1,9 +1,10 @@
-const CACHE = "maaepl-v3";
+const CACHE = "maaepl-v4";
 const CORE = [
   "/",
   "/index.html",
   "/auto-ingress.html",
   "/apps.html",
+  "/attendance.html",
   "/styles.css",
   "/app.js",
   "/products.js",
