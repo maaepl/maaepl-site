@@ -57,7 +57,7 @@ button.act.red{background:#c0392b}
 <div id="app">
   <header>
     <img src="assets/mayox_logo.jpg" alt="Mayox">
-    <strong>Mayox Attendance</strong>
+    <strong>Employee</strong>
     <a href="index.html" style="color:#fff;font-size:13px;text-decoration:none;margin-left:auto;opacity:.9">← Website</a>
     <span id="sync" title="Cloud status" style="margin-left:8px"></span>
   </header>
@@ -800,9 +800,13 @@ function renderEmployee() {
   h += "<h2>My Advances</h2>";
   const adv = advancesFor(emp.id);
   h += adv.length ? adv.map(a => '<div class="card"><div class="line">' + esc(fmtDate(a.date)) + '   ' + money(a.amount) + '   ' + esc(a.note||"Advance") + '</div></div>').join("") : note("Koi advance nahi hai.");
+  const travList = travelFor(emp.id).slice().reverse();
   h += "<h2>Travel Reimbursement — " + esc(reportMonth) + "</h2>";
-  h += '<div class="card"><div class="line">Is mahine total reimbursement: <b>' + money(r.travelExpense) + '</b></div>' +
+  h += '<div class="card"><div class="line">' + esc(reportMonth) + ' total reimbursement: <b>' + money(r.travelExpense) + '</b></div>' +
     '<div class="muted">Rate aur breakdown sirf admin dekh/edit kar sakta hai; aap sirf total dekh sakte hain.</div></div>';
+  h += "<h2>My Travel Reimbursements (all months)</h2>";
+  h += travList.length ? travList.map(t => '<div class="card"><div class="line">' + esc(t.month) + ' — <b>' + money(t.travelExpense) + '</b></div></div>').join("")
+    : note("Abhi koi travel reimbursement record nahi hai.");
   const pay = paymentRow(emp.id, reportMonth);
   h += '<div class="card"><div class="line">Salary paid on: <b>' + esc(pay && pay.salaryPaidDate ? fmtDate(pay.salaryPaidDate) : "Pending") + '</b></div>' +
     (r.travelExpense > 0 ? '<div class="line">Reimbursement paid on: <b>' + esc(pay && pay.reimbursementPaidDate ? fmtDate(pay.reimbursementPaidDate) : "Pending") + '</b></div>' : "") + '</div>';
