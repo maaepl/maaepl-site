@@ -163,7 +163,7 @@ function loadJson(key, fallback) {
 let S = loadState();
 let cfg = loadJson(CFG_KEY, { projectId: DEFAULT_PROJECT, apiKey: DEFAULT_KEY });
 let auth = loadJson(AUTH_KEY, { adminUnlocked: false, employeeCode: "", adminEmail: ADMIN_EMAIL, idToken: "" });
-let role = "employee", tab = "Employees", selectedDate = today(), reportMonth = thisMonth();
+let role = "employee", tab = "Employees", selectedDate = today(), reportMonth = thisMonth(), empTravelMonth = "";
 let editingId = null, editingTravel = null, editingAdvance = null, travelEmpId = null, toastTimer = null, busy = 0;
 
 function saveState() { localStorage.setItem(DATA_KEY, JSON.stringify(S)); }
@@ -801,8 +801,15 @@ function renderEmployee() {
   const adv = advancesFor(emp.id);
   h += adv.length ? adv.map(a => '<div class="card"><div class="line">' + esc(fmtDate(a.date)) + '   ' + money(a.amount) + '   ' + esc(a.note||"Advance") + '</div></div>').join("") : note("Koi advance nahi hai.");
   const travList = travelFor(emp.id).slice().reverse();
-  h += "<h2>Travel Reimbursement — " + esc(reportMonth) + "</h2>";
-  h += '<div class="card"><div class="line">' + esc(reportMonth) + ' total reimbursement: <b>' + money(r.travelExpense) + '</b></div>' +
+  const travMonths = travList.map(t => t.month);
+  if (!travMonths.includes(empTravelMonth)) empTravelMonth = travMonths.includes(reportMonth) ? reportMonth : (travMonths[0] || reportMonth);
+  const selTrav = travList.find(t => t.month === empTravelMonth);
+  h += "<h2>Travel Reimbursement — Month Select</h2>";
+  if (travMonths.length) {
+    h += '<label>Month chunein</label><select id="empTravMonth">' + travMonths.map(m =>
+      '<option value="' + esc(m) + '"' + (m === empTravelMonth ? " selected" : "") + '>' + esc(m) + '</option>').join("") + '</select>';
+  }
+  h += '<div class="card"><div class="line" id="empTravTotal">' + esc(empTravelMonth) + ' total reimbursement: <b>' + money(selTrav ? selTrav.travelExpense : 0) + '</b></div>' +
     '<div class="muted">Rate aur breakdown sirf admin dekh/edit kar sakta hai; aap sirf total dekh sakte hain.</div></div>';
   h += "<h2>My Travel Reimbursements (all months)</h2>";
   h += travList.length ? travList.map(t => '<div class="card"><div class="line">' + esc(t.month) + ' — <b>' + money(t.travelExpense) + '</b></div></div>').join("")
@@ -1258,6 +1265,14 @@ document.addEventListener("click", async ev => {
 });
 function shiftDay(date, delta) { const d = new Date(date + "T00:00:00"); d.setDate(d.getDate() + delta); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
 document.addEventListener("change", ev => {
+  if (ev.target.id === "empTravMonth") {
+    empTravelMonth = ev.target.value;
+    const emp = employeeByCode(auth.employeeCode || "");
+    const t = emp ? travelFor(emp.id).find(x => x.month === empTravelMonth) : null;
+    const el = document.getElementById("empTravTotal");
+    if (el) el.innerHTML = esc(empTravelMonth) + ' total reimbursement: <b>' + money(t ? t.travelExpense : 0) + '</b>';
+    return;
+  }
   if (ev.target.id === "dayPick") { const d = dateVal("dayPick"); if (d) { selectedDate = d; render(); } }
   if (ev.target.id.endsWith("_native")) {
     const id = ev.target.id.slice(0, -7), text = document.getElementById(id);
