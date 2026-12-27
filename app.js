@@ -17,7 +17,7 @@ const LINKS = {
   mayoxAI216Party: "#",
   mayoxAI211: "#",
   attendanceAndroid: "#",
-  attendanceIOS: "attendance.html",
+  attendanceIOS: "attendance.html?v=2",
   attendancePCSetup: "#",
   attendancePCZip: "#"
 };
