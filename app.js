@@ -6,20 +6,11 @@ if ("serviceWorker" in navigator) {
 
 const LINKS = {
   catalogue: "https://aidoworld.com/uploads/products/downloads/file_69d659b24b27b_1771998574_c3cc478ee6aede951e5a.pdf",
-  mayoxAI216: "#",
-  mayoxAI216Stable: "#",
-  mayoxAI216WakeReliable: "#",
-  mayoxAI216Learning: "#",
-  mayoxAI216WakeNoBeep: "#",
-  mayoxAI216WakeFix: "#",
-  mayoxAI216Calendar: "#",
-  mayoxAI216Voice: "#",
-  mayoxAI216Party: "#",
-  mayoxAI211: "#",
-  attendanceAndroid: "#",
+  mayoxAI: "apks/mayox-ai-2.2.19.apk",
+  mayoxService: "apks/mayox-service-8.9.apk",
+  attendanceAndroid: "apks/mayox-attendance-3.4.apk",
   attendanceIOS: "attendance.html?v=3",
-  attendancePCSetup: "#",
-  attendancePCZip: "#"
+  maayuEnterprises: "apks/maayu-enterprises-1.2.apk"
 };
 
 const CATEGORIES = [
@@ -90,49 +81,38 @@ const CATALOGUE = {
 const APPS = [
   {
     id: "mayox-ai", name: "Mayox AI", category: "ai", icon: "AI", iconClass: "ai",
-    platform: "Android", version: "2.1.6", featured: true,
-    description: "The flagship Mayox assistant — voice interaction, smart learning, calendar handling and PDF-aware answers in one lightweight Android app.",
-    features: ["Voice input", "Calendar autosave", "Smart learning", "PDF totals"],
-    url: LINKS.mayoxAI216, note: "Latest build · Android 8.0 and above",
-    builds: [
-      { name: "2.1.6 — Wake reliable + PDF total", url: LINKS.mayoxAI216WakeReliable },
-      { name: "2.1.6 — Learning smart", url: LINKS.mayoxAI216Learning },
-      { name: "2.1.6 — Wake, no beep", url: LINKS.mayoxAI216WakeNoBeep },
-      { name: "2.1.6 — Wake fix", url: LINKS.mayoxAI216WakeFix },
-      { name: "2.1.6 — Calendar autosave + wake beep fix", url: LINKS.mayoxAI216Calendar },
-      { name: "2.1.6 — Voice fix", url: LINKS.mayoxAI216Voice },
-      { name: "2.1.6 — Party statement", url: LINKS.mayoxAI216Party },
-      { name: "2.1.6 — Stable", url: LINKS.mayoxAI216Stable },
-      { name: "2.1.1 — Earlier release", url: LINKS.mayoxAI211 }
-    ]
+    platform: "Android", version: "2.2.19", featured: true,
+    description: "The flagship Mayox assistant — voice interaction, smart learning, calendar handling, call screening and PDF-aware answers in one lightweight Android app.",
+    features: ["Voice input", "Calendar autosave", "Smart learning", "Auto update"],
+    url: LINKS.mayoxAI, note: "Latest build · New MAAYOX logo · Android 8.0 and above"
+  },
+  {
+    id: "mayox-service", name: "Mayox Service", category: "service", icon: "MS", iconClass: "mobile",
+    platform: "Android", version: "8.9",
+    description: "Field service and AMC management app for technicians — job cards, visits, map location, client reports and WhatsApp notifications.",
+    features: ["Job & AMC sync", "Map location", "Client reports", "WhatsApp notifications"],
+    url: LINKS.mayoxService, note: "Latest build · New MAAYOX logo · Auto update"
   },
   {
     id: "attendance-android", name: "Mayox Attendance", category: "attendance", icon: "A", iconClass: "mobile",
-    platform: "Android", version: "1.0",
-    description: "Mark attendance from your phone with cloud sync, shift tracking, reports and role-based access for office teams.",
-    features: ["Cloud sync", "Shift tracking", "Reports", "Password protected edits"],
-    url: LINKS.attendanceAndroid, note: "Android app · Firebase sync"
+    platform: "Android", version: "3.4",
+    description: "Mark attendance from your phone with cloud sync, shift tracking, travel reimbursement, reports and role-based access for office teams.",
+    features: ["Cloud sync", "Shift tracking", "Reports", "Auto update"],
+    url: LINKS.attendanceAndroid, note: "Latest build · New MAAYOX logo"
   },
   {
-    id: "attendance-ios", name: "Mayox Attendance Web", category: "attendance", icon: "WEB", iconClass: "web",
+    id: "maayu-enterprises", name: "Maayu Enterprises", category: "company", icon: "ME", iconClass: "mobile",
+    platform: "Android", version: "1.2",
+    description: "Official Maayu Enterprises app — AIDO door hardware & Auto Ingress catalogue, company details, direct call and WhatsApp enquiries.",
+    features: ["AIDO catalogue", "Call & WhatsApp", "Company info", "Auto update"],
+    url: LINKS.maayuEnterprises, note: "Latest build · New MAAYOX logo · Auto update"
+  },
+  {
+    id: "attendance-web", name: "Mayox Attendance Web", category: "attendance", icon: "WEB", iconClass: "web",
     platform: "Any device", version: "Web App",
     description: "Employee portal — log in with your employee ID and password from any browser to check your attendance, salary, advances, leaves and travel reimbursement.",
     features: ["Employee login", "Check own salary & attendance", "Leave request", "Cloud sync"],
     url: LINKS.attendanceIOS, note: "Web app · works on phone, tablet & PC"
-  },
-  {
-    id: "attendance-pc", name: "Mayox Attendance PC", category: "desktop", icon: "PC", iconClass: "desktop",
-    platform: "Windows", version: "1.2.0",
-    description: "Full admin panel for managing staff, attendance records, imports, exports and prints from your Windows desktop.",
-    features: ["Dashboard", "CSV / JSON import", "Print reports", "Cloud sync"],
-    url: LINKS.attendancePCSetup, note: "Windows installer · v1.2.0"
-  },
-  {
-    id: "attendance-pc-portable", name: "Mayox Attendance Portable", category: "desktop", icon: "ZIP", iconClass: "desktop",
-    platform: "Windows", version: "1.2",
-    description: "A ready-to-run zipped build of the PC admin panel — extract and run without a full installation.",
-    features: ["No install needed", "Portable folder", "All admin tools"],
-    url: LINKS.attendancePCZip, note: "ZIP archive"
   }
 ];
 
@@ -354,15 +334,6 @@ function renderApps(filter) {
   el.innerHTML = list.map(appCard).join("");
 }
 
-function renderBuilds() {
-  const el = document.getElementById("buildsList");
-  if (!el) return;
-  const ai = APPS.find(a => a.id === "mayox-ai");
-  el.innerHTML = ai.builds.map(b =>
-    '<div class="build-row"><span class="br-name">' + b.name + '</span><button data-url="' + b.url + '" data-name="' + b.name + '">Download</button></div>'
-  ).join("");
-}
-
 let catIndex = 0;
 let catTimer = null;
 let catVisible = false;
@@ -481,16 +452,6 @@ function setupEvents() {
       openDownload(download.dataset.url, download.dataset.name);
       return;
     }
-    if (event.target.closest("[data-builds]")) {
-      const panel = document.getElementById("buildsPanel");
-      panel.hidden = !panel.hidden;
-      if (!panel.hidden) panel.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  });
-
-  const buildsClose = document.getElementById("buildsClose");
-  if (buildsClose) buildsClose.addEventListener("click", () => {
-    document.getElementById("buildsPanel").hidden = true;
   });
 
   const hamburger = document.getElementById("hamburger");
@@ -511,7 +472,6 @@ function setupEvents() {
 renderCategories();
 renderFeatured();
 renderApps("all");
-renderBuilds();
 setupCatalogue();
 setupEvents();
 setupSearch();
