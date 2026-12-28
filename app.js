@@ -6,11 +6,11 @@ if ("serviceWorker" in navigator) {
 
 const LINKS = {
   catalogue: "https://aidoworld.com/uploads/products/downloads/file_69d659b24b27b_1771998574_c3cc478ee6aede951e5a.pdf",
-  mayoxAI: "apks/mayox-ai-2.2.19.apk",
-  mayoxService: "apks/mayox-service-8.9.apk",
-  attendanceAndroid: "apks/mayox-attendance-3.4.apk",
+  mayoxAI: "apks/mayox-ai-2.2.20.apk",
+  mayoxService: "apks/mayox-service-8.9.1.apk",
+  attendanceAndroid: "apks/mayox-attendance-3.4.1.apk",
   attendanceIOS: "attendance.html?v=3",
-  maayuEnterprises: "apks/maayu-enterprises-1.2.apk"
+  maayuEnterprises: "apks/maayu-enterprises-1.4.apk"
 };
 
 const CATEGORIES = [
@@ -81,31 +81,31 @@ const CATALOGUE = {
 const APPS = [
   {
     id: "mayox-ai", name: "Mayox AI", category: "ai", icon: "AI", iconClass: "ai",
-    platform: "Android", version: "2.2.19", featured: true,
+    platform: "Android", version: "2.2.20", featured: true,
     description: "The flagship Mayox assistant — voice interaction, smart learning, calendar handling, call screening and PDF-aware answers in one lightweight Android app.",
     features: ["Voice input", "Calendar autosave", "Smart learning", "Auto update"],
-    url: LINKS.mayoxAI, note: "Latest build · New MAAYOX logo · Android 8.0 and above"
+    url: LINKS.mayoxAI, note: "Latest build · MAAEPL signed · Android 8.0 and above"
   },
   {
     id: "mayox-service", name: "Mayox Service", category: "service", icon: "MS", iconClass: "mobile",
-    platform: "Android", version: "8.9",
+    platform: "Android", version: "8.9.1",
     description: "Field service and AMC management app for technicians — job cards, visits, map location, client reports and WhatsApp notifications.",
     features: ["Job & AMC sync", "Map location", "Client reports", "WhatsApp notifications"],
-    url: LINKS.mayoxService, note: "Latest build · New MAAYOX logo · Auto update"
+    url: LINKS.mayoxService, note: "Latest build · MAAEPL signed · Auto update"
   },
   {
     id: "attendance-android", name: "Mayox Attendance", category: "attendance", icon: "A", iconClass: "mobile",
-    platform: "Android", version: "3.4",
+    platform: "Android", version: "3.4.1",
     description: "Mark attendance from your phone with cloud sync, shift tracking, travel reimbursement, reports and role-based access for office teams.",
     features: ["Cloud sync", "Shift tracking", "Reports", "Auto update"],
-    url: LINKS.attendanceAndroid, note: "Latest build · New MAAYOX logo"
+    url: LINKS.attendanceAndroid, note: "Latest build · MAAEPL signed"
   },
   {
     id: "maayu-enterprises", name: "Maayu Enterprises", category: "company", icon: "ME", iconClass: "mobile",
-    platform: "Android", version: "1.2",
-    description: "Official Maayu Enterprises app — AIDO door hardware & Auto Ingress catalogue, company details, direct call and WhatsApp enquiries.",
-    features: ["AIDO catalogue", "Call & WhatsApp", "Company info", "Auto update"],
-    url: LINKS.maayuEnterprises, note: "Latest build · New MAAYOX logo · Auto update"
+    platform: "Android", version: "1.4",
+    description: "Official Maayu Enterprises app — website design with mobile bottom navigation, AIDO door hardware & Auto Ingress catalogue, call and WhatsApp enquiries.",
+    features: ["Mobile bottom nav", "AIDO catalogue", "Call & WhatsApp", "Auto update"],
+    url: LINKS.maayuEnterprises, note: "Latest build · MAAEPL signed · Auto update"
   },
   {
     id: "attendance-web", name: "Mayox Attendance Web", category: "attendance", icon: "WEB", iconClass: "web",
