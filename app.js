@@ -187,7 +187,7 @@ const SEARCH_INDEX = (() => {
     target: "#apps"
   }));
   idx.push({
-    kind: "Partner", title: "Durga Enterprises — ASSA ABLOY / ENOX Distributor",
+    kind: "Partner", title: "Durga Enterprises — ASSA ABLOY / ENOX Authorised Channel Partner",
     sub: "ENOX glass architectural hardware, door closers, floor springs, shower & sliding solutions · Durga@maaepl.com · Okhla, New Delhi",
     href: "durga-enterprises.html"
   });
