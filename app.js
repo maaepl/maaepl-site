@@ -476,11 +476,35 @@ function setupEvents() {
   }));
 }
 
+function setupEnox() {
+  const toggle = document.getElementById("enoxToggle");
+  const heading = document.getElementById("enoxHeading");
+  const panel = document.getElementById("enoxPanel");
+  if (!toggle || !panel) return;
+  const setOpen = open => {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (heading) heading.setAttribute("aria-expanded", String(open));
+  };
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  if (heading) {
+    heading.setAttribute("role", "button");
+    heading.setAttribute("tabindex", "0");
+    heading.setAttribute("aria-expanded", "false");
+    heading.setAttribute("aria-controls", "enoxPanel");
+    heading.addEventListener("click", () => setOpen(panel.hidden));
+    heading.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(panel.hidden); }
+    });
+  }
+}
+
 renderCategories();
 renderFeatured();
 renderApps("all");
 setupCatalogue();
 setupEvents();
+setupEnox();
 setupSearch();
 setupInstallations();
 setupProductModal();
