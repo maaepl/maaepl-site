@@ -186,6 +186,11 @@ const SEARCH_INDEX = (() => {
     kind: "App", title: a.name, sub: a.description + " · " + a.features.join(", "),
     target: "#apps"
   }));
+  idx.push({
+    kind: "Partner", title: "Durga Enterprises — ASSA ABLOY Distributor",
+    sub: "ASSA ABLOY distributor · locks, door hardware, cylinders & access solutions · enquiries via Maayu Enterprises",
+    href: "durga-enterprises.html"
+  });
   return idx;
 })();
 
@@ -198,7 +203,7 @@ function runSearch(value) {
     .slice(0, 10);
   box.hidden = false;
   if (!hits.length) {
-    box.innerHTML = '<div class="sr-empty">Koi product nahi mila. Dobara try karein.</div>';
+    box.innerHTML = '<div class="sr-empty">Koi result nahi mila. Dobara try karein.</div>';
     return;
   }
   box.innerHTML = hits.map((x, i) =>
@@ -213,8 +218,10 @@ function runSearch(value) {
     box.hidden = true;
     document.getElementById("siteSearch").value = "";
     if (hit.product) { openProduct(hit.product); return; }
+    if (hit.href) { location.href = hit.href; return; }
     if (typeof hit.page === "number" && hit.page >= 0) catGoTo(hit.page);
-    document.querySelector(hit.target).scrollIntoView({ behavior: "smooth" });
+    const el = hit.target && document.querySelector(hit.target);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   }));
 }
 
