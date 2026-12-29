@@ -1,4 +1,4 @@
-const CACHE = "maaepl-v10";
+const CACHE = "maaepl-v11";
 const CORE = [
   "/",
   "/index.html",

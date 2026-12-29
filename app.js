@@ -187,8 +187,8 @@ const SEARCH_INDEX = (() => {
     target: "#apps"
   }));
   idx.push({
-    kind: "Partner", title: "Durga Enterprises — ASSA ABLOY Distributor",
-    sub: "ASSA ABLOY distributor · locks, door hardware, cylinders & access solutions · enquiries via Maayu Enterprises",
+    kind: "Partner", title: "Durga Enterprises — ASSA ABLOY / ENOX Distributor",
+    sub: "ENOX glass architectural hardware, door closers, floor springs, shower & sliding solutions · Durga@maaepl.com · Okhla, New Delhi",
     href: "durga-enterprises.html"
   });
   return idx;
