@@ -162,13 +162,16 @@ function loadJson(key, fallback) {
 }
 let S = loadState();
 let cfg = loadJson(CFG_KEY, { projectId: DEFAULT_PROJECT, apiKey: DEFAULT_KEY });
-let auth = loadJson(AUTH_KEY, { adminUnlocked: false, employeeCode: "", adminEmail: ADMIN_EMAIL, idToken: "" });
+let auth = loadJson(AUTH_KEY, { adminUnlocked: false, employeeCode: "", adminEmail: ADMIN_EMAIL, idToken: "", refreshToken: "", tokenTs: 0 });
 let role = "employee", tab = "Employees", selectedDate = today(), reportMonth = thisMonth(), empTravelMonth = "";
 let editingId = null, editingTravel = null, editingAdvance = null, travelEmpId = null, toastTimer = null, busy = 0;
 
 function saveState() { localStorage.setItem(DATA_KEY, JSON.stringify(S)); }
 function saveCfg() { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
 function saveAuth() { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); }
+let cloudRev = Number(localStorage.getItem(DATA_KEY + "_rev") || "0") || 0;
+let cloudUpdatedAt = Number(localStorage.getItem(DATA_KEY + "_updated_at") || "0") || 0;
+function saveRev() { localStorage.setItem(DATA_KEY + "_rev", String(cloudRev)); localStorage.setItem(DATA_KEY + "_updated_at", String(cloudUpdatedAt)); }
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.style.display = "block";
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 2600);
@@ -511,11 +514,14 @@ function exportJson() {
     sales_targets: (S.salesTargets||[]).map(t => ({ employee_id:t.employeeId, period:t.period,
       target:t.target, base_commission:t.baseCommission })),
     monthly_sales: (S.monthlySales||[]).map(m => ({ employee_id:m.employeeId, month:m.month, amount:m.amount })),
-    settings: Object.assign({}, S.settings)
+    settings: Object.assign({}, S.settings),
+    rev: cloudRev, updated_at: cloudUpdatedAt
   });
 }
 function importJson(text) {
   const r = JSON.parse(text);
+  const rv = Number(r.rev) || 0;
+  if (rv > cloudRev) { cloudRev = rv; cloudUpdatedAt = Number(r.updated_at) || cloudUpdatedAt; saveRev(); }
   const prevById = {}, prevByCode = {};
   (S.employees || []).forEach(p => {
     prevById[p.id] = p;
@@ -546,13 +552,17 @@ function importJson(text) {
   const ded = (r.deductions||[]).map(o => ({ employeeId:Number(o.employee_id), month:o.month||"",
     amount:Number(o.amount)||0, manual:!!o.manual }));
   const trav = (r.travel_expenses||[]).map(o => {
-    const totalKm = Math.max(0, Number(o.total_km)||0), ratePerKm = Math.max(0, Number(rateById[Number(o.employee_id)])||0);
+    const totalKm = Math.max(0, Number(o.total_km)||0);
+    const rowRate = Math.max(0, Number(o.rate_per_km)||0);
+    const ratePerKm = rowRate > 0 ? rowRate : Math.max(0, Number(rateById[Number(o.employee_id)])||0);
     const hotelExpense = Math.max(0, Number(o.hotel_expense)||0), foodExpense = Math.max(0, Number(o.food_expense)||0);
     const customHeadAmount = Math.max(0, Number(o.custom_head_amount)||0);
-    const travelAmount = totalKm * ratePerKm;
+    const travelAmount = Object.prototype.hasOwnProperty.call(o, "travel_amount") ? Math.max(0, Number(o.travel_amount)||0) : totalKm * ratePerKm;
+    const advAmt = Math.max(0, Number(o.advance)||0);
+    const gross = travelAmount + hotelExpense + foodExpense + customHeadAmount;
     return { employeeId:Number(o.employee_id), month:o.month||"", totalKm, ratePerKm, travelAmount,
       hotelExpense, foodExpense, customHeadName:o.custom_head_name||"", customHeadAmount,
-      travelExpense: travelAmount + hotelExpense + foodExpense + customHeadAmount,
+      travelExpense: Object.prototype.hasOwnProperty.call(o, "travel_expense") ? Math.max(0, Number(o.travel_expense)||0) : Math.max(0, gross - advAmt),
       advance:Math.max(0, Number(o.advance)||0), advanceNote:String(o.advance_note||""),
       payment:Math.max(0, Number(o.payment)||0), paymentDate:String(o.payment_date||"") };
   });
@@ -573,6 +583,7 @@ function importJson(text) {
   saveState();
 }
 function cloudError(code, body) {
+  if (code === 401 || code === 403) return "Cloud access denied — Admin Login karein (Firebase) ya Firestore Rules check karein";
   let msg = "";
   try { const e = JSON.parse(body).error; msg = (e && (e.message || e.status)) || ""; } catch (_) {}
   return "Cloud error (" + code + (msg ? " " + msg : "") + ")";
@@ -603,14 +614,24 @@ function showRemote(data) {
   else { pendingRender = false; render(); }
 }
 async function fetchCloudData() {
-  const res = await fetch(docUrl(), { cache:"no-store" });
+  const res = await cloudFetch(docUrl(), { cache: "no-store" });
   const body = await res.text();
   if (!res.ok) throw new Error(cloudError(res.status, body));
   try { return JSON.parse(body).fields.data.stringValue || ""; } catch (_) { return ""; }
 }
 async function pushPayload(payload) {
+  let remote = "";
+  try { remote = await fetchCloudData(); } catch (_) {}
+  let remoteRev = 0;
+  if (remote) {
+    remoteRev = Number((JSON.parse(remote) || {}).rev) || 0;
+    if (remoteRev > cloudRev) { importJson(remote); rememberSync(remote, exportJson()); }
+  }
+  cloudRev = Math.max(cloudRev, remoteRev) + 1;
+  cloudUpdatedAt = Date.now(); saveRev();
+  payload = exportJson();
   const body = JSON.stringify({ fields: { data: { stringValue: payload } } });
-  const res = await fetch(docUrl() + "&updateMask.fieldPaths=data", { method:"PATCH",
+  const res = await cloudFetch(docUrl() + "&updateMask.fieldPaths=data", { method: "PATCH",
     headers: { "Content-Type":"application/json" }, body });
   const reply = await res.text();
   if (!res.ok) throw new Error(cloudError(res.status, reply));
@@ -657,7 +678,12 @@ async function autoSync() {
     const remote = await fetchCloudData();
     const local = exportJson();
     const rh = syncHash(remote), lh = syncHash(local);
-    if (lastCloudRaw === null) {
+    const remoteRev = Number((JSON.parse(remote || "{}") || {}).rev) || 0;
+    const hadLocalChanges = lh !== lastLocalSynced;
+    if (remoteRev > cloudRev) {
+      applyRemote(remote);
+      if (hadLocalChanges) await pushPayload(exportJson());
+    } else if (lastCloudRaw === null) {
       if (remote) showRemote(remote);
       else if (S.employees.length) await pushPayload(local);
     } else if (rh === lastCloudRaw) {
@@ -700,9 +726,48 @@ async function authRequest(path, payload) {
   if (!res.ok) throw new Error(authErrText(d, res.status));
   return d;
 }
+async function refreshIdToken(force) {
+  const rt = (auth.refreshToken || "").trim();
+  const key = (cfg.apiKey || DEFAULT_KEY || "").trim();
+  if (!rt || !key) throw new Error("Cloud sync ke liye Admin Login karein (Firebase)");
+  const res = await fetch("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(key), {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt)
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok || !d.id_token) {
+    auth.idToken = ""; auth.refreshToken = ""; auth.tokenTs = 0; saveAuth();
+    throw new Error("Admin session expire ho gaya — dobara Admin Login karein");
+  }
+  auth.idToken = d.id_token;
+  auth.refreshToken = d.refresh_token || rt;
+  auth.tokenTs = Date.now();
+  saveAuth();
+  return auth.idToken;
+}
+async function validIdToken(force) {
+  const ts = Number(auth.tokenTs || 0);
+  if (!force && auth.idToken && ts && Date.now() - ts < 50 * 60 * 1000) return auth.idToken;
+  if (auth.refreshToken) return refreshIdToken();
+  if (!force && auth.idToken) return auth.idToken;
+  throw new Error("Cloud sync ke liye Admin Login karein (Firebase)");
+}
+async function cloudFetch(url, opts) {
+  const token = await validIdToken(false);
+  const headers = Object.assign({}, (opts && opts.headers) || {}, { Authorization: "Bearer " + token });
+  let res = await fetch(url, Object.assign({}, opts || {}, { headers }));
+  if (res.status === 401 || res.status === 403) {
+    if (auth.refreshToken) {
+      await refreshIdToken(true);
+      headers.Authorization = "Bearer " + auth.idToken;
+      res = await fetch(url, Object.assign({}, opts || {}, { headers }));
+    }
+  }
+  return res;
+}
 async function adminSignIn(email, password) {
   const d = await authRequest("accounts:signInWithPassword", { email, password, returnSecureToken: true });
-  auth.adminEmail = email; auth.idToken = d.idToken || ""; auth.adminUnlocked = true; saveAuth();
+  auth.adminEmail = email; auth.idToken = d.idToken || ""; auth.refreshToken = d.refreshToken || ""; auth.tokenTs = Date.now(); auth.adminUnlocked = true; saveAuth();
   return d;
 }
 async function adminSendReset(email) {
@@ -1088,7 +1153,7 @@ document.addEventListener("click", async ev => {
       } catch (e) { toast(e.message); }
       break;
     }
-    case "lockAdmin": auth.adminUnlocked = false; auth.idToken = ""; saveAuth(); render(); break;
+    case "lockAdmin": auth.adminUnlocked = false; auth.idToken = ""; auth.refreshToken = ""; auth.tokenTs = 0; saveAuth(); render(); break;
     case "changeAdmin": {
       const email = (auth.adminEmail || ADMIN_EMAIL).trim();
       const oldPass = val("oldPass"), p = val("newPass");
