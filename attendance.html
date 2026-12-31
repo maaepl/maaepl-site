@@ -678,9 +678,13 @@ async function autoSync() {
     const remote = await fetchCloudData();
     const local = exportJson();
     const rh = syncHash(remote), lh = syncHash(local);
-    const remoteRev = Number((JSON.parse(remote || "{}") || {}).rev) || 0;
+    const rObj = JSON.parse(remote || "{}") || {};
+    const remoteRev = Object.prototype.hasOwnProperty.call(rObj, "rev") ? (Number(rObj.rev) || 0) : -1;
     const hadLocalChanges = lh !== lastLocalSynced;
-    if (remoteRev > cloudRev) {
+    const staleLegacy = !!remote && cloudRev > 0 && remoteRev < cloudRev;
+    if (staleLegacy) {
+      // Purane version ka stale payload — local data safe rakhein
+    } else if (remoteRev > cloudRev) {
       applyRemote(remote);
       if (hadLocalChanges) await pushPayload(exportJson());
     } else if (lastCloudRaw === null) {
