@@ -8,8 +8,8 @@ const LINKS = {
   catalogue: "https://aidoworld.com/uploads/products/downloads/file_69d659b24b27b_1771998574_c3cc478ee6aede951e5a.pdf",
   mayoxAI: "apks/mayox-ai-2.2.20.apk",
   mayoxService: "apks/mayox-service-8.9.1.apk",
-  attendanceAndroid: "apks/mayox-attendance-3.4.1.apk",
-  attendanceIOS: "attendance.html?v=3",
+  attendanceAndroid: "apks/mayox-attendance-3.4.4.apk",
+  attendanceIOS: "attendance.html?v=4",
   maayuEnterprises: "apks/maayu-enterprises-1.4.apk"
 };
 
@@ -95,7 +95,7 @@ const APPS = [
   },
   {
     id: "attendance-android", name: "Mayox Attendance", category: "attendance", icon: "A", iconClass: "mobile",
-    platform: "Android", version: "3.4.1",
+    platform: "Android", version: "3.4.4",
     description: "Mark attendance from your phone with cloud sync, shift tracking, travel reimbursement, reports and role-based access for office teams.",
     features: ["Cloud sync", "Shift tracking", "Reports", "Auto update"],
     url: LINKS.attendanceAndroid, note: "Latest build · MAAEPL signed"
