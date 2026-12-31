@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mayox Attendance — PC Admin</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="logo.png" alt="Mayox">
+      <div><strong>Mayox Attendance</strong><span>PC Admin Panel</span></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">v3.4 &bull; Live sync</div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="crumb" id="crumb">Dashboard</div>
+      <div class="top-actions">
+        <span class="dot" id="syncDot" title="Cloud status"></span>
+        <button class="btn ghost sm" id="btnPull">Sync Down</button>
+        <button class="btn ghost sm" id="btnPush">Sync Up</button>
+        <button class="icon-btn" id="gearBtn" data-act="tab" data-tab="Settings" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+    <main id="content"></main>
+  </div>
+</div>
+<input type="file" id="csvInput" accept=".csv,text/csv,text/plain" hidden>
+<input type="file" id="jsonInput" accept=".json,application/json" hidden>
+<div id="passModal" class="modal" hidden>
+  <div class="modal-card">
+    <h3>Attendance change password</h3>
+    <p class="note">Mark kiya hua attendance badalne ke liye password daalein.</p>
+    <input id="passInput" type="password" placeholder="Password">
+    <div class="btn-row">
+      <button class="btn" data-act="passOk">Change karein</button>
+      <button class="btn ghost" data-act="passCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="printArea"></div>
+<script src="app.js"></script>
+</body>
+</html>

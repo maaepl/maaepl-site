@@ -113,6 +113,13 @@ const APPS = [
     description: "Employee portal — log in with your employee ID and password from any browser to check your attendance, salary, advances, leaves and travel reimbursement.",
     features: ["Employee login", "Check own salary & attendance", "Leave request", "Cloud sync"],
     url: LINKS.attendanceIOS, note: "Web app · works on phone, tablet & PC"
+  },
+  {
+    id: "attendance-pc", name: "Mayox Attendance PC", category: "attendance", icon: "PC", iconClass: "desktop",
+    platform: "Web / Windows", version: "3.4",
+    description: "Full admin panel for attendance, payroll, advances, travel reimbursement and cloud sync — open directly on any PC browser, no install needed.",
+    features: ["Admin unlock", "All reports", "Cloud sync", "Excel / PDF export"],
+    url: "attendance-pc/", note: "PC admin panel · live cloud sync"
   }
 ];
 
