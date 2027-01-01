@@ -101,9 +101,9 @@ const APPS = [
     url: LINKS.attendanceAndroid, note: "Latest build · MAAEPL signed"
   },
   {
-    id: "maayu-enterprises", name: "Maayu Enterprises", category: "company", icon: "ME", iconClass: "mobile",
+    id: "maayu-enterprises", name: "Maayox Enterprises", category: "company", icon: "ME", iconClass: "mobile",
     platform: "Android", version: "1.4",
-    description: "Official Maayu Enterprises app — website design with mobile bottom navigation, AIDO door hardware & Auto Ingress catalogue, call and WhatsApp enquiries.",
+    description: "Official Maayox Enterprises app — website design with mobile bottom navigation, AIDO door hardware & Auto Ingress catalogue, call and WhatsApp enquiries.",
     features: ["Mobile bottom nav", "AIDO catalogue", "Call & WhatsApp", "Auto update"],
     url: LINKS.maayuEnterprises, note: "Latest build · MAAEPL signed · Auto update"
   },
