@@ -1185,7 +1185,7 @@ function renderSettings() {
 }
 function printSlip(r, month) {
   const e = r.employee;
-  printHtml(`<h1>Mayox Attendance</h1><h2>Salary Slip — ${esc(month)}</h2>
+  printHtml(`<h1>Maayox Attendance</h1><h2>Salary Slip — ${esc(month)}</h2>
     <p><b>${esc(e.name)}</b> (${esc(e.code)})<br>${esc(e.designation || "")} &nbsp; PAN: ${esc(e.pan || "-")}</p>
     <table>
       <tr><td>Working days</td><td class="right">${r.workingDays}</td></tr>
@@ -1196,11 +1196,11 @@ function printSlip(r, month) {
       <tr><th>Salary</th><th class="right">${money(r.salary)}</th></tr>
       <tr><td>Advance recovery</td><td class="right">${money(r.advanceCut)}</td></tr>
       <tr><th>Net Payable</th><th class="right">${money(r.payable)}</th></tr>
-    </table><p style="margin-top:34px">For Mayox Enterprise &nbsp; — &nbsp; Authorized Signatory</p>
+    </table><p style="margin-top:34px">For Maayox Enterprise &nbsp; — &nbsp; Authorized Signatory</p>
     <p class="note">System generated slip.</p>`);
 }
 function printSalaryReport(rows, month) {
-  printHtml(`<h1>Mayox Attendance</h1><h2>Salary Report — ${esc(month)}</h2>
+  printHtml(`<h1>Maayox Attendance</h1><h2>Salary Report — ${esc(month)}</h2>
     <table><tr><th>Code</th><th>Name</th><th>Salary</th><th>FY paid</th><th>Advance</th><th>Payable</th><th>Salary paid</th><th>Paid on</th></tr>
     ${rows.map(r => { const p = paymentRow(r.employee.id, month); return `<tr><td>${esc(r.employee.code)}</td><td>${esc(r.employee.name)}</td><td class="right">${money(r.salary)}</td><td class="right">${money(fySalaryPaid(r.employee.id, month))}</td><td class="right">${money(r.advanceCut)}</td><td class="right">${money(r.payable)}</td><td class="right">${money(p ? p.salaryPaidAmount : 0)}</td><td>${esc(fmtDate(p ? p.salaryPaidDate : ""))}</td></tr>`; }).join("")}
     </table>`);

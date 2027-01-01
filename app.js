@@ -80,21 +80,21 @@ const CATALOGUE = {
 
 const APPS = [
   {
-    id: "mayox-ai", name: "Mayox AI", category: "ai", icon: "AI", iconClass: "ai",
+    id: "mayox-ai", name: "Maayox AI", category: "ai", icon: "AI", iconClass: "ai",
     platform: "Android", version: "2.2.20", featured: true,
-    description: "The flagship Mayox assistant — voice interaction, smart learning, calendar handling, call screening and PDF-aware answers in one lightweight Android app.",
+    description: "The flagship Maayox assistant — voice interaction, smart learning, calendar handling, call screening and PDF-aware answers in one lightweight Android app.",
     features: ["Voice input", "Calendar autosave", "Smart learning", "Auto update"],
     url: LINKS.mayoxAI, note: "Latest build · MAAEPL signed · Android 8.0 and above"
   },
   {
-    id: "mayox-service", name: "Mayox Service", category: "service", icon: "MS", iconClass: "mobile",
+    id: "mayox-service", name: "Maayox Service", category: "service", icon: "MS", iconClass: "mobile",
     platform: "Android", version: "8.9.1",
     description: "Field service and AMC management app for technicians — job cards, visits, map location, client reports and WhatsApp notifications.",
     features: ["Job & AMC sync", "Map location", "Client reports", "WhatsApp notifications"],
     url: LINKS.mayoxService, note: "Latest build · MAAEPL signed · Auto update"
   },
   {
-    id: "attendance-android", name: "Mayox Attendance", category: "attendance", icon: "A", iconClass: "mobile",
+    id: "attendance-android", name: "Maayox Attendance", category: "attendance", icon: "A", iconClass: "mobile",
     platform: "Android", version: "3.4.4",
     description: "Mark attendance from your phone with cloud sync, shift tracking, travel reimbursement, reports and role-based access for office teams.",
     features: ["Cloud sync", "Shift tracking", "Reports", "Auto update"],
@@ -108,14 +108,14 @@ const APPS = [
     url: LINKS.maayuEnterprises, note: "Latest build · MAAEPL signed · Auto update"
   },
   {
-    id: "attendance-web", name: "Mayox Attendance Web", category: "attendance", icon: "WEB", iconClass: "web",
+    id: "attendance-web", name: "Maayox Attendance Web", category: "attendance", icon: "WEB", iconClass: "web",
     platform: "Any device", version: "Web App",
     description: "Employee portal — log in with your employee ID and password from any browser to check your attendance, salary, advances, leaves and travel reimbursement.",
     features: ["Employee login", "Check own salary & attendance", "Leave request", "Cloud sync"],
     url: LINKS.attendanceIOS, note: "Web app · works on phone, tablet & PC"
   },
   {
-    id: "attendance-pc", name: "Mayox Attendance PC", category: "attendance", icon: "PC", iconClass: "desktop",
+    id: "attendance-pc", name: "Maayox Attendance PC", category: "attendance", icon: "PC", iconClass: "desktop",
     platform: "Web / Windows", version: "3.4",
     description: "Full admin panel for attendance, payroll, advances, travel reimbursement and cloud sync — open directly on any PC browser, no install needed.",
     features: ["Admin unlock", "All reports", "Cloud sync", "Excel / PDF export"],

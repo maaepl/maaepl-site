@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Mayox">
+<meta name="apple-mobile-web-app-title" content="Maayox">
 <meta name="theme-color" content="#123A6B">
 <link rel="manifest" href="attendance.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=2">
-<title>Mayox Attendance — Employee Login &amp; Details | Maayu Enterprises</title>
-<meta name="description" content="Mayox Attendance employee portal — log in with your employee ID and password to check attendance, salary, advances, leaves and travel reimbursement.">
+<title>Maayox Attendance — Employee Login &amp; Details | Maayu Enterprises</title>
+<meta name="description" content="Maayox Attendance employee portal — log in with your employee ID and password to check attendance, salary, advances, leaves and travel reimbursement.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://www.maaepl.com/attendance.html">
 <style>
@@ -56,7 +56,7 @@ button.act.red{background:#c0392b}
 <body>
 <div id="app">
   <header>
-    <img src="assets/mayox_logo.jpg?v=2" alt="Mayox">
+    <img src="assets/mayox_logo.jpg?v=2" alt="Maayox">
     <strong>Employee</strong>
     <a href="index.html" style="color:#fff;font-size:13px;text-decoration:none;margin-left:auto;opacity:.9">← Website</a>
     <span id="sync" title="Cloud status" style="margin-left:8px"></span>
@@ -582,8 +582,11 @@ function importJson(text) {
     leaveRequests:reqs, sales, salesTargets, monthlySales, settings:set };
   saveState();
 }
-function cloudError(code, body) {
-  if (code === 401 || code === 403) return "Cloud access denied — Admin Login karein (Firebase) ya Firestore Rules check karein";
+function canWriteCloud() { return role === "admin" && !!auth.adminUnlocked && !!(auth.idToken || auth.refreshToken); }
+function cloudError(code, body, forWrite) {
+  if (code === 401 || code === 403) return forWrite
+    ? "Cloud me likhne ke liye Admin Login karein (info@maaepl.com)"
+    : "Cloud read denied — Firebase Console me Firestore Rules publish karein (public read allow)";
   let msg = "";
   try { const e = JSON.parse(body).error; msg = (e && (e.message || e.status)) || ""; } catch (_) {}
   return "Cloud error (" + code + (msg ? " " + msg : "") + ")";
@@ -616,7 +619,7 @@ function showRemote(data) {
 async function fetchCloudData() {
   const res = await cloudFetch(docUrl(), { cache: "no-store" });
   const body = await res.text();
-  if (!res.ok) throw new Error(cloudError(res.status, body));
+  if (!res.ok) throw new Error(cloudError(res.status, body, false));
   try { return JSON.parse(body).fields.data.stringValue || ""; } catch (_) { return ""; }
 }
 async function pushPayload(payload) {
@@ -634,7 +637,7 @@ async function pushPayload(payload) {
   const res = await cloudFetch(docUrl() + "&updateMask.fieldPaths=data", { method: "PATCH",
     headers: { "Content-Type":"application/json" }, body });
   const reply = await res.text();
-  if (!res.ok) throw new Error(cloudError(res.status, reply));
+  if (!res.ok) throw new Error(cloudError(res.status, reply, true));
   rememberSync(payload, payload);
 }
 function applyRemote(data) {
@@ -662,6 +665,10 @@ async function cloudPush(quiet) {
     if (!quiet) toast("Pehle Cloud settings me Project ID aur API key bharein");
     return false;
   }
+  if (!canWriteCloud()) {
+    if (!quiet) toast("Cloud par likhne ke liye Admin Login karein");
+    return false;
+  }
   busy++; status("busy");
   try {
     await pushPayload(exportJson());
@@ -682,6 +689,11 @@ async function autoSync() {
     const remoteRev = Object.prototype.hasOwnProperty.call(rObj, "rev") ? (Number(rObj.rev) || 0) : -1;
     const hadLocalChanges = lh !== lastLocalSynced;
     const staleLegacy = !!remote && cloudRev > 0 && remoteRev < cloudRev;
+    // Employee / non-admin device: read-only. Kabhi bhi cloud par push na karein.
+    if (!canWriteCloud()) {
+      if (remote && !staleLegacy && (remoteRev > cloudRev || rh !== lastCloudRaw)) showRemote(remote);
+      status(""); return;
+    }
     if (staleLegacy) {
       // Purane version ka stale payload — local data safe rakhein
     } else if (remoteRev > cloudRev) {
@@ -757,13 +769,20 @@ async function validIdToken(force) {
   throw new Error("Cloud sync ke liye Admin Login karein (Firebase)");
 }
 async function cloudFetch(url, opts) {
-  const token = await validIdToken(false);
-  const headers = Object.assign({}, (opts && opts.headers) || {}, { Authorization: "Bearer " + token });
+  const method = ((opts && opts.method) || "GET").toUpperCase();
+  const isWrite = method !== "GET" && method !== "HEAD";
+  const headers = Object.assign({}, (opts && opts.headers) || {});
+  // Read (GET) works without Admin Login once Firestore rules allow public get.
+  // Write (PATCH) always needs the Admin Firebase token.
+  if (isWrite || auth.idToken || auth.refreshToken) {
+    const token = await validIdToken(false);
+    headers.Authorization = "Bearer " + token;
+  }
   let res = await fetch(url, Object.assign({}, opts || {}, { headers }));
   if (res.status === 401 || res.status === 403) {
-    if (auth.refreshToken) {
-      await refreshIdToken(true);
-      headers.Authorization = "Bearer " + auth.idToken;
+    if (auth.refreshToken || auth.idToken) {
+      try { await refreshIdToken(true); } catch (_) {}
+      headers.Authorization = "Bearer " + (auth.idToken || "");
       res = await fetch(url, Object.assign({}, opts || {}, { headers }));
     }
   }
@@ -1081,7 +1100,7 @@ function renderSettings() {
 }
 function printSlip(r, month) {
   const e = r.employee;
-  $("#printArea").innerHTML = "<h1>Mayox Attendance</h1><h2>Salary Slip — " + esc(month) + "</h2>" +
+  $("#printArea").innerHTML = "<h1>Maayox Attendance</h1><h2>Salary Slip — " + esc(month) + "</h2>" +
     "<p><b>" + esc(e.name) + "</b> (" + esc(e.code) + ")<br>" + esc(e.designation||"") + "</p>" +
     "<table><tr><td>Working days</td><td>" + r.workingDays + "</td></tr>" +
     "<tr><td>Present</td><td>" + r.present + "</td></tr>" +
@@ -1222,6 +1241,7 @@ document.addEventListener("click", async ev => {
     case "empLeave": {
       const emp = employeeByCode(auth.employeeCode || "");
       if (!emp) { toast("Pehle employee login karein"); break; }
+      if (!canWriteCloud()) { toast("Leave request cloud par save nahi ho sakti — admin se bhejwayein"); break; }
       const days = parseInt(val("leaveDays"), 10) || 0;
       if (!(days > 0)) { toast("Leave ke din sahi bharein"); break; }
       const err = applyLeave(emp.id, dateVal("leaveDate"), days, b.dataset.status);
