@@ -307,7 +307,7 @@
 <div class="pmodal" id="pmodal" hidden>
   <div class="pm-card" role="dialog" aria-modal="true" aria-label="Product details">
     <button type="button" class="pm-close" id="pmClose" aria-label="Close">×</button>
-    <div class="pm-img"><img id="pmImg" src="" alt=""></div>
+    <div class="pm-img"><img id="pmImg" src="" alt="" draggable="true"></div>
     <div class="pm-body">
       <span class="pm-kind" id="pmKind">Product</span>
       <h3 id="pmTitle"></h3>
@@ -315,6 +315,8 @@
       <div class="pm-desc" id="pmDesc"></div>
       <div class="pm-foot">
         <span class="pm-price" id="pmPrice"></span>
+        <button type="button" class="btn btn-ghost" id="pmCopyImg">Copy Image</button>
+        <button type="button" class="btn btn-ghost" id="pmDownloadImg">Download</button>
         <a class="btn btn-primary" id="pmWhatsapp" href="https://wa.me/919810697917">WhatsApp</a>
         <a class="btn btn-ghost" id="pmCall" href="tel:+919810697917">Call now</a>
       </div>
@@ -324,8 +326,12 @@
 
 <div class="lightbox" id="lightbox" hidden>
   <button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button>
-  <img id="lbImg" src="" alt="">
+  <img id="lbImg" src="" alt="" draggable="true">
   <div class="lb-cap" id="lbCap"></div>
+  <div class="img-actions">
+    <button type="button" id="lbCopyImg">Copy Image</button>
+    <a id="lbDownloadImg" href="#" download>Download</a>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

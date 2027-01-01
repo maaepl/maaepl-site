@@ -145,7 +145,7 @@ function renderCategories() {
   const el = document.getElementById("categoryGrid");
   if (!el) return;
   el.innerHTML = CATEGORIES.map(c =>
-    '<article class="category-card"><div class="cc-img"><img src="' + c.image + '" alt="' + c.name + '" loading="lazy"></div>' +
+    '<article class="category-card"><div class="cc-img"><img draggable="true" src="' + c.image + '" alt="' + c.name + '" loading="lazy"></div>' +
     '<div class="cc-body"><h3>' + c.name + '</h3><p>' + c.desc + '</p>' +
     '<div class="cc-subs">' + c.subs.map(s => '<span>' + s + '</span>').join("") + '</div></div></article>'
   ).join("");
@@ -155,7 +155,7 @@ function renderFeatured() {
   const el = document.getElementById("featuredGrid");
   if (!el) return;
   el.innerHTML = FEATURED.map(p =>
-    '<article class="product-card"><div class="p-img"><img src="' + p.image + '" alt="' + p.name + '" loading="lazy"></div>' +
+    '<article class="product-card"><div class="p-img"><img draggable="true" src="' + p.image + '" alt="' + p.name + '" loading="lazy"></div>' +
     '<span class="p-tag">' + p.tag + '</span><h3>' + p.name + '</h3><span class="p-code">' + p.code + '</span></article>'
   ).join("");
 }
@@ -215,7 +215,7 @@ function runSearch(value) {
   }
   box.innerHTML = hits.map((x, i) =>
     '<button class="sr-item" data-i="' + i + '">' +
-    (x.icon ? '<img class="sr-thumb" src="' + x.icon + '" alt="">'
+    (x.icon ? '<img class="sr-thumb" draggable="true" src="' + x.icon + '" alt="">'
             : '<span class="sr-ico">' + x.title.slice(0, 2).toUpperCase() + '</span>') +
     '<span class="sr-txt"><strong>' + x.title + '</strong><span>' + x.sub + '</span></span>' +
     '<span class="sr-kind">' + x.kind + '</span></button>'
@@ -251,6 +251,74 @@ function setupSearch() {
   });
 }
 
+function imageFileName(src) {
+  return (String(src).split("/").pop() || "product-image").replace(/\.(webp|jpe?g|png|gif)$/i, "") + ".png";
+}
+function triggerDownload(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function downloadImage(src) {
+  if (!src) return;
+  const a = document.createElement("a");
+  a.href = new URL(src, location.href).href;
+  a.download = String(src).split("/").pop() || "product-image";
+  a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+const imgBlobCache = new Map();
+function pngBlobPromise(src) {
+  if (imgBlobCache.has(src)) return imgBlobCache.get(src);
+  const p = (async () => {
+    const res = await fetch(new URL(src, location.href).href, { mode: "cors" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    let blob = await res.blob();
+    if (blob.type !== "image/png") {
+      const bmp = await createImageBitmap(blob);
+      const cv = document.createElement("canvas");
+      cv.width = bmp.width; cv.height = bmp.height;
+      cv.getContext("2d").drawImage(bmp, 0, 0);
+      blob = await new Promise(r => cv.toBlob(r, "image/png"));
+      if (bmp.close) bmp.close();
+    }
+    return blob;
+  })();
+  p.catch(() => imgBlobCache.delete(src));
+  imgBlobCache.set(src, p);
+  return p;
+}
+async function copyImage(src) {
+  if (!src) return;
+  try {
+    const blob = await pngBlobPromise(src);
+    const name = imageFileName(src);
+    if (navigator.clipboard && window.ClipboardItem) {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      toast("Image copy ho gayi — ab kahin paste karein");
+      return;
+    }
+    const file = new File([blob], name, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file] });
+      return;
+    }
+    triggerDownload(blob, name);
+    toast("Image download ho gayi");
+  } catch (_) {
+    downloadImage(src);
+    toast("Image download ho gayi — ab share karein");
+  }
+}
+document.addEventListener("click", e => {
+  const cp = e.target.closest("[data-copy-img]");
+  if (cp) { e.preventDefault(); copyImage(cp.dataset.copyImg); return; }
+  const dl = e.target.closest("[data-download-img]");
+  if (dl) { e.preventDefault(); downloadImage(dl.dataset.downloadImg); }
+});
+
 function openProduct(p) {
   const modal = document.getElementById("pmodal");
   if (!modal) return;
@@ -261,6 +329,11 @@ function openProduct(p) {
   document.getElementById("pmMeta").textContent = "Model: XL-C " + p.c;
   document.getElementById("pmDesc").textContent = p.d || "";
   document.getElementById("pmPrice").textContent = p.p || "";
+  const cp = document.getElementById("pmCopyImg");
+  if (cp) cp.dataset.copyImg = p.i;
+  const dl = document.getElementById("pmDownloadImg");
+  if (dl) dl.dataset.downloadImg = p.i;
+  pngBlobPromise(p.i).catch(() => {});
   const msg = "Hi, I want to enquire about " + p.n + " (XL-C " + p.c + ").";
   const wa = document.getElementById("pmWhatsapp");
   if (wa) wa.href = "https://wa.me/919810697917?text=" + encodeURIComponent(msg);
@@ -297,6 +370,11 @@ function openLightbox(src, title, caption) {
   lbImg.src = src;
   lbImg.alt = title || "";
   lbCap.textContent = caption || title || "";
+  const cp = document.getElementById("lbCopyImg");
+  if (cp) cp.dataset.copyImg = src;
+  const dl = document.getElementById("lbDownloadImg");
+  if (dl) { dl.dataset.downloadImg = src; dl.href = new URL(src, location.href).href; }
+  pngBlobPromise(src).catch(() => {});
   lightbox.hidden = false;
 }
 
@@ -305,7 +383,7 @@ function setupInstallations() {
   if (!grid) return;
   grid.innerHTML = INSTALLATIONS.map((p, i) =>
     '<a href="' + p.image + '" target="_blank" rel="noopener" class="install-card" data-i="' + i + '" aria-label="' + p.title + '">' +
-    '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy">' +
+    '<img draggable="true" src="' + p.image + '" alt="' + p.title + '" loading="lazy">' +
     '<span class="ic-over"><strong>' + p.title + '</strong><span>' + p.tag + '</span></span></a>'
   ).join("");
 
@@ -354,7 +432,7 @@ let catVisible = false;
 
 function catPageMarkup(page, i) {
   if (page.image) {
-    return '<article class="cat-page"><img src="' + page.image + '" alt="Catalogue page ' + (i + 1) + '" loading="lazy">' +
+    return '<article class="cat-page"><img draggable="true" src="' + page.image + '" alt="Catalogue page ' + (i + 1) + '" loading="lazy">' +
       '<div class="cp-caption"><strong>' + page.title + '</strong><span>' + page.text + '</span></div></article>';
   }
   return '<article class="cat-page ' + page.theme + '">' +
@@ -399,7 +477,7 @@ function setupCatalogue() {
   ).join("");
   document.getElementById("fbThumbs").innerHTML = pages.map((p, i) =>
     '<button class="fb-thumb" data-cat-go="' + i + '" aria-label="Page ' + (i + 1) + '">' +
-    (p.image ? '<img src="' + p.image + '" alt="">' : String(i + 1).padStart(2, "0")) + '</button>'
+    (p.image ? '<img draggable="true" src="' + p.image + '" alt="">' : String(i + 1).padStart(2, "0")) + '</button>'
   ).join("");
   const dl = document.querySelector(".cat-download");
   if (dl) dl.dataset.url = CATALOGUE.downloadUrl;
