@@ -10,7 +10,7 @@ const LINKS = {
   mayoxService: "apks/mayox-service-8.9.1.apk",
   attendanceAndroid: "apks/mayox-attendance-3.4.4.apk",
   attendanceIOS: "attendance.html?v=4",
-  maayuEnterprises: "apks/maayu-enterprises-1.4.apk"
+  maayuEnterprises: "apks/maayu-enterprises-7.apk"
 };
 
 const CATEGORIES = [
@@ -102,7 +102,7 @@ const APPS = [
   },
   {
     id: "maayu-enterprises", name: "Maayox Enterprises", category: "company", icon: "ME", iconClass: "mobile",
-    platform: "Android", version: "1.4",
+    platform: "Android", version: "1.5",
     description: "Official Maayox Enterprises app — website design with mobile bottom navigation, AIDO door hardware & Auto Ingress catalogue, call and WhatsApp enquiries.",
     features: ["Mobile bottom nav", "AIDO catalogue", "Call & WhatsApp", "Auto update"],
     url: LINKS.maayuEnterprises, note: "Latest build · MAAEPL signed · Auto update"
