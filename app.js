@@ -9,7 +9,7 @@ const LINKS = {
   mayoxAI: "apks/mayox-ai-2.2.20.apk",
   mayoxService: "apks/mayox-service-8.9.1.apk",
   attendanceAndroid: "apks/mayox-attendance-3.4.4.apk",
-  attendanceIOS: "attendance.html?v=4",
+  attendanceIOS: "attendance.html?v=5",
   maayuEnterprises: "apks/maayu-enterprises-7.apk"
 };
 
@@ -98,7 +98,7 @@ const APPS = [
     platform: "Android", version: "3.4.4",
     description: "Mark attendance from your phone with cloud sync, shift tracking, travel reimbursement, reports and role-based access for office teams.",
     features: ["Cloud sync", "Shift tracking", "Reports", "Auto update"],
-    url: LINKS.attendanceAndroid, note: "Latest build · MAAEPL signed"
+    url: LINKS.attendanceAndroid, note: "Latest build · MAAEPL signed · Auto update"
   },
   {
     id: "maayu-enterprises", name: "Maayox Enterprises", category: "company", icon: "ME", iconClass: "mobile",
